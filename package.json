@@ -10,6 +10,7 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "balance": "node --experimental-transform-types --disable-warning=ExperimentalWarning tools/balance.ts",
+    "try-duel": "node --experimental-transform-types --disable-warning=ExperimentalWarning tools/try-duel.ts",
     "test:rooms": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {

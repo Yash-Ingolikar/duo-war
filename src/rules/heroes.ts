@@ -37,8 +37,8 @@ export const HEROES: readonly HeroDef[] = [
     guard: { damage: guardHit(45), interval: battle(0.5), splash: 1800 },
     power: { name: 'Moon Cleave', text: 'One slash across the whole map hits every enemy troop hard', damage: battleHp(250) },
     duel: {
-      damage: 180, windup: 10, interval: duel(0.65), reach: 3300, speed: speed(7.9),
-      special: { name: 'Dash slash', text: 'Closes 10 steps and cuts for 570', damage: 570, recharge: duel(7), ticks: 26 },
+      damage: 170, windup: 10, interval: duel(0.65), reach: 3300, speed: speed(7.9),
+      special: { name: 'Dash slash', text: 'Closes 10 steps and cuts for 540', damage: 540, recharge: duel(7), ticks: 26 },
     },
   },
   {
@@ -46,8 +46,8 @@ export const HEROES: readonly HeroDef[] = [
     guard: { damage: guardHit(52), interval: battle(0.3), splash: 0 },
     power: { name: 'Shadow Hunt', text: 'Strikes every enemy troop once and stuns them all', damage: battleHp(350) },
     duel: {
-      damage: 115, windup: 5, interval: duel(0.35), reach: 3000, speed: speed(9.4),
-      special: { name: 'Shadow step', text: 'Teleports behind the rival and strikes for 380', damage: 380, recharge: duel(8), ticks: 26 },
+      damage: 105, windup: 5, interval: duel(0.35), reach: 3000, speed: speed(9.4),
+      special: { name: 'Shadow step', text: 'Teleports behind the rival and strikes for 400', damage: 400, recharge: duel(8), ticks: 26 },
     },
   },
   {
@@ -55,7 +55,7 @@ export const HEROES: readonly HeroDef[] = [
     guard: { damage: guardHit(31), interval: battle(0.2), splash: 0 },
     power: { name: 'Bullet Storm', text: '4 seconds of bullets at every enemy troop', damage: battleHp(320) },
     duel: {
-      damage: 115, windup: 4, interval: duel(0.32), reach: 6600, speed: speed(4.8),
+      damage: 118, windup: 4, interval: duel(0.32), reach: 6600, speed: speed(4.86),
       special: { name: 'Dodge roll', text: 'Rolls clear, reloads and fires back for 220', damage: 220, recharge: duel(8), ticks: 28 },
     },
   },

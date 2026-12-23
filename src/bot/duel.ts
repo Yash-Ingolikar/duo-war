@@ -3,11 +3,11 @@ import { DUEL, HEROES, type Random } from '../rules/index.ts';
 import { Keys, other, type MatchState, type PlayerInput, type Side } from '../sim/index.ts';
 import type { BotLevel } from './army.ts';
 
-const SKILL = {
-  /** `react`: ticks between decisions. The rest are chances out of 100. */
-  easy: { react: 26, block: 8, dodge: 15, attack: 55, special: 25, power: 12 },
-  medium: { react: 14, block: 32, dodge: 45, attack: 78, special: 60, power: 25 },
-  hard: { react: 8, block: 55, dodge: 80, attack: 94, special: 90, power: 40 },
+export const SKILL = {
+  /** `react`: ticks between decisions. The rest are chances out of 100. `kite`: a ranged hero backs away from one who gets close. */
+  easy: { react: 26, kite: 22, block: 8, dodge: 15, attack: 55, special: 25, power: 12 },
+  medium: { react: 14, kite: 74, block: 32, dodge: 45, attack: 78, special: 60, power: 25 },
+  hard: { react: 8, kite: 95, block: 55, dodge: 80, attack: 94, special: 90, power: 40 },
 } as const;
 
 export class DuelBrain {
@@ -52,7 +52,7 @@ export class DuelBrain {
       else {
         let k = 0;
         if (spec.reach > 5_000) {
-          if (gap < spec.reach * 0.6) k = cornered ? Keys.jump | towards : away;
+          if (gap < spec.reach * 0.6) k = !chance(skill.kite) ? 0 : cornered ? Keys.jump | towards : away;
           else if (gap > spec.reach * 0.92) k = towards;
         } else if (gap > spec.reach * 0.75) k = towards | (chance(7) ? Keys.jump : 0);
         if (gap <= spec.reach && chance(skill.attack)) k |= Keys.attack;
