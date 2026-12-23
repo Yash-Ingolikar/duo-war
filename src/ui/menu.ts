@@ -45,7 +45,7 @@ export function heroPicker(now: HeroId, onPick: (id: HeroId) => void): HTMLEleme
   return h('div', { class: 'heroes' }, h('div', { class: 'four' }, ...buttons), about);
 }
 
-export function showMenu(o: { onPlay: (c: Choices, duelOnly: boolean) => void; onFriend: () => void }): void {
+export function showMenu(o: { onPlay: (c: Choices, duelOnly: boolean) => void; onFriend?: () => void }): void {
   const c = loadChoices();
   setMood('menu');
   const sound = h('button', { onclick: () => { toggleSound(); label(); } });
@@ -61,7 +61,7 @@ export function showMenu(o: { onPlay: (c: Choices, duelOnly: boolean) => void; o
         choice('Map', [[-1, 'Any'], [0, 'Blossom'], [1, 'Volcano'], [2, 'Rooftop']] as const, c.map, (v) => { c.map = v; save(c); })),
       h('div', { class: 'row' },
         h('button', { class: 'main', onclick: () => go(false) }, 'Play the bot'),
-        h('button', { class: 'friend', onclick: () => { save(c); play('tap'); o.onFriend(); } }, 'Play a friend'),
+        o.onFriend ? h('button', { class: 'friend', onclick: () => { save(c); play('tap'); o.onFriend!(); } }, 'Play a friend') : null,
         h('button', { onclick: () => go(true) }, 'Hero duel only'),
         h('button', { onclick: () => help.hidden = false }, 'How to play'), sound)));
   const help = h('div', { class: 'sheet', hidden: true }, h('div', { class: 'panel' }, h('h2', {}, 'How to play'), howToPlay(), howToPlay(true), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => help.hidden = true }, 'Got it'))));

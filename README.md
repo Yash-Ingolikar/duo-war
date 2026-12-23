@@ -3,19 +3,31 @@
 A 1v1 battle game for phone and PC browsers. Every 30 seconds both players launch a secret army, the troops
 fight on their own, and if both heroes still stand after 20 rounds they duel.
 
+## Play it on your own computer (Windows, Mac or Linux)
+
+1. Install **Node.js LTS** from https://nodejs.org (once; keep every option as it is).
+2. Get the code: on GitHub choose the branch, then **Code > Download ZIP**, and unzip it. Or `git clone` it.
+3. Open the folder in File Explorer, type `cmd` in the address bar and press Enter.
+4. Type `npm install` and wait for it to finish (once).
+5. Type `npm run dev`, then open the `Local` address it shows, usually http://localhost:5173
+
+To play on a phone on the same Wi-Fi, open the `Network` address on the phone. Close the black window to stop the game.
+
+## Commands
+
 ```
-npm install
-npm run dev       # play it
-npm test          # rules, fairness, determinism, balance
-npm run build     # type check, then a static site in dist/
-npm run balance   # bot against bot, many matches at once
+npm run dev         # play it, online rooms included
+npm test            # rules, fairness, determinism, online matches
+npm run build       # type check, then a static site in dist/
+npm run build:link  # the same without online play, for a page with no room server
+npm run balance     # bot against bot, many matches at once
 ```
 
 ## How the code is split
 
 | Folder | What it does | May use |
 | --- | --- | --- |
-| `src/rules` | Names, costs, stats, gold, buff order. Change a number here and everything follows. | nothing |
+| `src/rules` | Names, costs, stats, coins, buff order. Change a number here and everything follows. | nothing |
 | `src/sim` | The battle and the duel. Whole numbers, no clock, no randomness, no browser. | `rules` |
 | `src/bot` | Easy, Medium and Hard. Sees only what a player could see. | `rules`, `sim` |
 | `src/net`, `server` | Online rooms: messages, the match on each device, and the room itself. | `rules`, `sim`, `match` |
@@ -49,7 +61,16 @@ The same `MatchSetup` and the same inputs on the same ticks give the same match 
 - When you change the messages or the battle code, raise the last number of `NET_VERSION`. Changed prices and stats are noticed by themselves.
 - `npm run test:rooms` plays a real duel through the real room server. It takes under a minute. `npm test` covers full matches on good and bad connections.
 
-### Adding final art
+### How a match is put on screen
+`src/ui/match-screen.ts` plays any `Runner`, so bot and online matches share one screen. `src/view/theatre.ts` holds the
+background, the battle (PixiJS) and the duel (plain canvas). Characters are drawn by code, then kept as small picture strips
+(`src/view/baker.ts`), made a frame at a time so the game doesn't stutter.
+
+### Picking an army
+Small characters cost 1 coin and big ones 4 (`src/rules/constants.ts`). A round gives 10 coins plus 2 per round, doubled in rounds
+19 and 20. The green ticks, red crosses and "Fill for me" come from `src/ui/advice.ts`, which sees only what the player can see.
+
+### Changing the art
 Implement `ArtKit` (`src/art/kit.ts`) and select it in `src/art/index.ts`. Character ids are their position in
 `TROOPS` (`src/rules/characters.ts`): Duck 0, Shark 1, Angry Chilli 2, and so on, up to Tailor Drift 29. Heroes: Samurai 0,
 Assassin 1, Gunslinger 2, Elementalist 3.

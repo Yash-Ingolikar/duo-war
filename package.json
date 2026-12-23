@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:link": "tsc --noEmit && vite build --mode link --outDir dist-link --emptyOutDir",
     "preview": "vite preview --host",
     "test": "vitest run",
     "balance": "node --experimental-transform-types --disable-warning=ExperimentalWarning tools/balance.ts",

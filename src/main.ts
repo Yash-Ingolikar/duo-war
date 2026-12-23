@@ -22,6 +22,8 @@ import { Theatre } from './view/theatre.ts';
 stage.mount(document.getElementById('app')!);
 const theatre = new Theatre(art);
 const thinker = createThinker();
+/** The link for quick testing (`npm run build:link`) is a plain page with no room server behind it. */
+const ONLINE = import.meta.env.MODE !== 'link';
 let stopDemo = () => {};
 
 async function start(): Promise<void> {
@@ -30,13 +32,13 @@ async function start(): Promise<void> {
   useTheatre(theatre);
   document.getElementById('loading')?.remove();
   const code = new URLSearchParams(location.search).get('room');
-  if (code) friend(code); else menu();
+  if (code && ONLINE) friend(code); else menu();
 }
 
 function menu(): void {
   stopDemo();
   stopDemo = startDemo(theatre);
-  showMenu({ onPlay: playBot, onFriend: () => friend() });
+  showMenu({ onPlay: playBot, onFriend: ONLINE ? () => friend() : undefined });
 }
 
 function friend(code?: string): void {

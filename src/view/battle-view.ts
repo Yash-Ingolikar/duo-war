@@ -1,4 +1,5 @@
 /** Draws the troop battle. It reads the match and never changes it, so it may use time and chance freely. */
+import 'pixi.js/unsafe-eval'; // despite the name: lets PixiJS run on pages that forbid building code from text
 import { Application, Container, Sprite, Texture } from 'pixi.js';
 import type { ArtKit, HeroClip } from '../art/kit.ts';
 import { FIELD_HALF_DEPTH, FIELD_HALF_LENGTH, HERO_X, SAFE_AREA, TICKS_PER_SECOND, TROOPS, segmentOf } from '../rules/index.ts';

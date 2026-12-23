@@ -74,7 +74,7 @@ export class DuelView {
           for (let i = 0; i < 5; i++) this.add('chip', X - away * 900, at, { vx: -away * Math.random() * 300, vy: -Math.random() * 260, g: 900, color: '#fff6c9', life: 0.3 });
         } else {
           this.looks[e.side].hurt = 0;
-          this.add('star', X, at, { size: e.heavy ? 2.3 : 1.15, color: e.heavy ? '#ffb02e' : '#fff', life: e.heavy ? 0.34 : 0.22 });
+          this.add('star', X, at, { size: e.heavy ? 1.7 : 1, color: e.heavy ? '#ffb02e' : '#fff', life: e.heavy ? 0.34 : 0.22 });
           for (let i = 0; i < (e.heavy ? 12 : 5); i++) this.add('chip', X, at, { vx: away * (80 + Math.random() * 420), vy: -Math.random() * 420 + 80, g: 900, color: i % 2 ? '#ffb02e' : '#fff', life: 0.45 });
           if (e.heavy) { this.jolt(12); this.hold = calm ? 0 : 0.08; this.dust(X, 6, 260); } else this.jolt(3.5);
         }
