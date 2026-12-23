@@ -4,7 +4,7 @@
  * characterKit(fallback) draws every character that is finished and asks `fallback` for the rest, so new
  * characters appear by adding their file to the imports below. Maps always come from `fallback`.
  */
-import type { ArtKit, Box, Ctx, HeroClip, TroopClip } from '../kit.ts';
+import type { ArtKit, Box, Ctx, Exit, HeroClip, TroopClip } from '../kit.ts';
 import { CHAR, drawChar } from './core.js';
 import { FX } from './fx.js';
 import type { Character, Clip } from './kit.d.ts';
@@ -32,6 +32,10 @@ const info = (c: Character, clip: HeroClip) => {
   return { frames: FRAMES[clip], seconds: k.dur, ...(k.land?.[0] !== undefined ? { impact: k.land[0] / k.dur } : {}) };
 };
 
+/** Characters that leave in their own way without saying so in define(): Tromp, GobiJi, Gossip Girl, Nun. */
+const EXITS: Record<number, Exit> = { 12: 'fly', 13: 'vanish', 18: 'vanish', 23: 'vanish' };
+const exitOf = (c: Character): Exit => c.exit ?? (c.group === 'Heroes' ? 'drop' : EXITS[c.num] ?? 'drop');
+
 const LINE = 1.15; // a little heavier than in close-ups, so faces survive at battle size
 
 function draw(ctx: Ctx, { key, c }: Entry, clip: HeroClip, t: number, team: number): void {
@@ -39,7 +43,7 @@ function draw(ctx: Ctx, { key, c }: Entry, clip: HeroClip, t: number, team: numb
   const k = c.clips[name]!;
   const time = Math.min(t, 0.9999) * k.dur;
   // The game carries jumping heroes and troops that are knocked into the sky. Everything else moves inside its own frame.
-  const carried = clip === 'jump' || (clip === 'fall' && c.exit === 'fly');
+  const carried = clip === 'jump' || (clip === 'fall' && exitOf(c) === 'fly');
   const p = k.pose(time);
   ctx.save();
   ctx.globalAlpha *= p.al;
@@ -48,11 +52,22 @@ function draw(ctx: Ctx, { key, c }: Entry, clip: HeroClip, t: number, team: numb
   ctx.restore();
 }
 
+/** Room every frame needs, including the tumbles and lunges that move a character away from its feet. */
 const box = (list: Iterable<Entry>): Box => {
   const b = { left: 0, right: 0, up: 0, down: 0 };
   for (const { c } of list) {
     const [x, y, w, h] = c.box;
-    b.left = Math.max(b.left, -x); b.right = Math.max(b.right, x + w); b.up = Math.max(b.up, -y); b.down = Math.max(b.down, y + h);
+    for (const [name, clip] of Object.entries(c.clips)) {
+      const carried = name === 'jump' || (name === 'die' && exitOf(c) === 'fly');
+      for (let i = 0; i < 24; i++) {
+        const p = clip.pose((clip.dur * i) / 24);
+        if (p.al < 0.02) continue;
+        const dx = carried ? 0 : p.rx;
+        const dy = carried ? 0 : p.ry;
+        b.left = Math.max(b.left, -x - dx); b.right = Math.max(b.right, x + w + dx);
+        b.up = Math.max(b.up, -y - dy); b.down = Math.max(b.down, Math.min(60, y + h + dy)); // nothing goes far below the ground
+      }
+    }
   }
   return b;
 };
@@ -90,7 +105,7 @@ export function characterKit(fallback: ArtKit): ArtKit {
       const e = troops.get(id);
       if (e) draw(ctx, e, clip, t, team); else resized(ctx, () => fallback.drawTroop(ctx, id, clip, t, team));
     },
-    troopExit: (id) => { const e = troops.get(id); return e ? e.c.exit ?? 'drop' : fallback.troopExit(id); },
+    troopExit: (id) => { const e = troops.get(id); return e ? exitOf(e.c) : fallback.troopExit(id); },
     troopHeight: (id) => troops.get(id)?.c.h ?? fallback.troopHeight(id) * k,
     heroClip: (id, clip) => { const e = heroes.get(id); return e ? info(e.c, clip) : fallback.heroClip(id, clip); },
     drawHero: (ctx, id, clip, t, team) => {
