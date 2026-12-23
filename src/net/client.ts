@@ -62,6 +62,8 @@ export class RoomClient implements Link {
   get me(): SeatView | null { return this.lobby?.seats[this.side] ?? null; }
   get friend(): SeatView | null { return this.lobby?.seats[other(this.side)] ?? null; }
   get isOwner(): boolean { return this.lobby?.owner === this.side; }
+  /** At least one try to connect has failed since the last time it worked. */
+  get struggling(): boolean { return this.tries > 0; }
   /** Quickest recent round trip in milliseconds, or null before the first. */
   get trip(): number | null { return this.readings.length ? Math.min(...this.readings.map((r) => r.trip)) : null; }
 
