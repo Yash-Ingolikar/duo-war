@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { TROOPS, TYPES, armyCost, armySize, beats, buffFor, buffOrder, goldFor, legalArmy, losesTo, multiplier, troopLimitFor, visibleBuffs } from '../src/rules/index.ts';
+import { TROOPS, TYPES, armyCost, armySize, beats, buffFor, buffOrder, coinsFor, legalArmy, losesTo, multiplier, visibleBuffs } from '../src/rules/index.ts';
 import { armyOf } from './helpers.ts';
 
 const type = (n: (typeof TYPES)[number]) => TYPES.indexOf(n);
 
 describe('roster', () => {
-  it('has a cheap and an expensive character per type, one melee and one ranged', () => {
+  it('has a small and a big character per type, one melee and one ranged', () => {
     expect(TROOPS).toHaveLength(30);
     for (let t = 0; t < 15; t++) {
       const [a, b] = [TROOPS[t * 2], TROOPS[t * 2 + 1]];
-      expect(a.cost).toBeLessThan(b.cost);
+      expect([a.cost, b.cost]).toEqual([1, 4]);
       expect(a.ranged).not.toBe(b.ranged);
       expect(a.ability.kind).toBe('none');
       expect(b.ability.kind).not.toBe('none');
@@ -43,19 +43,18 @@ describe('counters', () => {
   });
 });
 
-describe('gold and limits', () => {
-  it('match the design', () => {
-    expect([1, 2, 18, 19, 20].map(goldFor)).toEqual([100, 150, 950, 2000, 2100]);
-    expect([1, 20].map(troopLimitFor)).toEqual([12, 50]);
+describe('coins and limits', () => {
+  it('grow each round and double at the end', () => {
+    expect([1, 2, 18, 19, 20].map(coinsFor)).toEqual([12, 14, 46, 96, 100]);
   });
   it('legalArmy never goes over either, whatever it is given', () => {
     const greedy = new Array(30).fill(9999);
-    const a = legalArmy(greedy, 500, 20);
-    expect(armyCost(a)).toBeLessThanOrEqual(500);
+    const a = legalArmy(greedy, 50, 20);
+    expect(armyCost(a)).toBeLessThanOrEqual(50);
     expect(armySize(a)).toBeLessThanOrEqual(20);
-    expect(armySize(legalArmy([NaN, -5, 1.5, Infinity] as number[], 500, 20))).toBe(0);
-    expect(armySize(legalArmy(undefined, 500, 20))).toBe(0);
-    expect(legalArmy(armyOf({ Duck: 2, Shark: 1 }), 100, 12)).toEqual(armyOf({ Duck: 2, Shark: 1 }));
+    expect(armySize(legalArmy([NaN, -5, 1.5, Infinity] as number[], 50, 20))).toBe(0);
+    expect(armySize(legalArmy(undefined, 50, 20))).toBe(0);
+    expect(legalArmy(armyOf({ Duck: 2, Shark: 1 }), 6, 100)).toEqual(armyOf({ Duck: 2, Shark: 1 }));
   });
 });
 

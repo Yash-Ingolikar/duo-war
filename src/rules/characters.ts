@@ -3,7 +3,7 @@
  * Units: seconds and steps (the field is 100 steps long). They are converted to whole-number ticks and
  * milli-steps once, below, so the battle never touches a decimal.
  */
-import { TICKS_PER_SECOND } from './constants.ts';
+import { COST_BIG, COST_SMALL, TICKS_PER_SECOND, TROOP_HEALTH_PERCENT } from './constants.ts';
 
 export const SEGMENTS = ['Weather', 'City', 'Midnight'] as const;
 /** Inside each group of five, a type beats the next one, and the fifth beats the first. */
@@ -34,7 +34,7 @@ export interface TroopDef {
   readonly type: number;
   readonly cost: number;
   readonly ranged: boolean;
-  readonly expensive: boolean;
+  readonly big: boolean;
   readonly hp: number;
   readonly damage: number;
   /** Ticks between attacks. */
@@ -51,49 +51,52 @@ const MELEE = 1.5; // steps
 const sec = (s: number) => Math.round(s * TICKS_PER_SECOND);
 const steps = (s: number) => Math.round(s * 1000);
 
-type Row = [name: string, cost: number, hp: number, damage: number, every: number, range: number, speed: number, ability?: Ability, text?: string];
+type Row = [name: string, hp: number, damage: number, every: number, range: number, speed: number, ability?: Ability, text?: string];
 
-// Two rows per type, in the order of TYPES: the cheap character, then the expensive one.
+// Two rows per type, in the order of TYPES: the small character, then the big one.
+// Health here is before TROOP_HEALTH_PERCENT.
 const ROWS: Row[] = [
   // Weather
-  ['Duck', 10, 70, 11, 1.0, 9, 5.5],
-  ['Shark', 50, 400, 37, 1.0, MELEE, 6.0, { kind: 'finisher', percent: 150 }, 'Feeding frenzy: 1.5x damage to enemies below half health'],
-  ['Angry Chilli', 10, 90, 11, 0.9, MELEE, 7.0],
-  ['Dragon', 60, 330, 36, 1.5, 9, 4.5, { kind: 'splash', radius: steps(2.5), percent: 50 }, 'Fire breath: half damage to everyone near the target'],
-  ['Cactus', 15, 175, 13, 1.0, MELEE, 4.5],
-  ['Coconut', 40, 220, 35, 1.3, 11, 4.5, { kind: 'jump', radius: steps(4), percents: [60] }, 'Bounces to a second enemy for 60% damage'],
-  ['Pebble', 10, 70, 13, 1.1, 8, 5.0],
-  ['Boulder', 55, 540, 30, 1.4, MELEE, 4.0, { kind: 'splash', radius: steps(2), percent: 50 }, 'Rolls over groups: half damage around the target'],
-  ['Angry Bulb', 10, 85, 12, 0.9, MELEE, 6.5],
-  ['Thunder Cloud', 50, 290, 37, 1.4, 10, 5.0, { kind: 'jump', radius: steps(4), percents: [60, 40] }, 'Lightning jumps to 2 more enemies for 60%, then 40%'],
+  ['Duck', 110, 17, 1.0, 9, 5.5],
+  ['Shark', 460, 44, 1.0, MELEE, 6.0, { kind: 'finisher', percent: 150 }, 'Feeding frenzy: 1.5x damage to enemies below half health'],
+  ['Angry Chilli', 120, 15, 0.9, MELEE, 7.0],
+  ['Dragon', 380, 38, 1.5, 9, 4.5, { kind: 'splash', radius: steps(2.5), percent: 50 }, 'Fire breath: half damage to everyone near the target'],
+  ['Cactus', 155, 13, 1.0, MELEE, 4.5],
+  ['Coconut', 360, 53, 1.3, 11, 4.5, { kind: 'jump', radius: steps(4), percents: [60] }, 'Bounces to a second enemy for 60% damage'],
+  ['Pebble', 100, 20, 1.1, 8, 5.0],
+  ['Boulder', 610, 34, 1.4, MELEE, 4.0, { kind: 'splash', radius: steps(2), percent: 50 }, 'Rolls over groups: half damage around the target'],
+  ['Angry Bulb', 105, 17, 0.9, MELEE, 6.5],
+  ['Thunder Cloud', 380, 46, 1.4, 10, 5.0, { kind: 'jump', radius: steps(4), percents: [60, 40] }, 'Lightning jumps to 2 more enemies for 60%, then 40%'],
   // City
-  ['Tonmoy Bot', 15, 150, 15, 1.0, MELEE, 5.5],
-  ['Samay Rihana', 50, 300, 44, 1.1, 10, 5.0, { kind: 'weaken', percent: 75, ticks: sec(3) }, 'Roast: the target deals 25% less damage for 3 seconds'],
-  ['Tromp', 20, 245, 17, 1.1, MELEE, 4.5],
-  ['GobiJi', 50, 350, 43, 1.2, 9, 4.5, { kind: 'aura', radius: steps(8), percent: 115 }, 'Speech: nearby allies deal 15% more damage'],
-  ['Army', 20, 110, 20, 0.9, 12, 5.0],
-  ['Singhom', 55, 540, 48, 1.2, MELEE, 5.5, { kind: 'knockback', every: 3, distance: steps(4) }, 'Every 3rd slap knocks the target back 4 steps'],
-  ['Dhurondar', 20, 135, 20, 1.0, 10, 6.0],
-  ['Selmon Boi', 55, 490, 38, 1.1, MELEE, 5.0, { kind: 'enrage', percent: 70 }, 'Attacks about 40% faster below half health'],
-  ['Gossip Girl', 15, 100, 16, 1.0, 10, 5.5],
-  ['Baddie', 45, 380, 36, 1.0, MELEE, 6.0, { kind: 'stun', every: 3, ticks: sec(1) }, 'Every 3rd handbag hit stuns for 1 second'],
+  ['Tonmoy Bot', 135, 15, 1.0, MELEE, 5.5],
+  ['Samay Rihana', 370, 54, 1.1, 10, 5.0, { kind: 'weaken', percent: 75, ticks: sec(3) }, 'Roast: the target deals 25% less damage for 3 seconds'],
+  ['Tromp', 170, 13, 1.1, MELEE, 4.5],
+  ['GobiJi', 450, 54, 1.2, 9, 4.5, { kind: 'aura', radius: steps(8), percent: 115 }, 'Speech: nearby allies deal 15% more damage'],
+  ['Army', 100, 16, 0.9, 12, 5.0],
+  ['Singhom', 610, 52, 1.2, MELEE, 5.5, { kind: 'knockback', every: 3, distance: steps(4) }, 'Every 3rd slap knocks the target back 4 steps'],
+  ['Dhurondar', 120, 16, 1.0, 10, 6.0],
+  ['Selmon Boi', 540, 41, 1.1, MELEE, 5.0, { kind: 'enrage', percent: 70 }, 'Attacks about 40% faster below half health'],
+  ['Gossip Girl', 110, 17, 1.0, 10, 5.5],
+  ['Baddie', 480, 47, 1.0, MELEE, 6.0, { kind: 'stun', every: 3, ticks: sec(1) }, 'Every 3rd handbag hit stuns for 1 second'],
   // Midnight
-  ['Baba', 15, 160, 14, 1.0, MELEE, 5.0],
-  ['Cult Boss', 55, 340, 43, 1.2, 10, 4.5, { kind: 'heal', radius: steps(8), amount: 12, every: sec(4) }, 'Heals nearby allies by 12 every 4 seconds'],
-  ['Doll', 10, 75, 12, 0.8, MELEE, 7.0],
-  ['Nun', 50, 380, 49, 1.3, 9, 5.0, { kind: 'slow', percent: 60, ticks: sec(2) }, 'Scream: the target walks 40% slower for 2 seconds'],
-  ['Juhn Sena', 20, 220, 18, 1.1, MELEE, 5.5],
-  ['Rolando SUIII', 50, 290, 38, 1.1, 12, 6.0, { kind: 'power-shot', every: 3, percent: 200 }, 'Every 3rd shot does double damage'],
-  ['IT Employee', 10, 115, 10, 1.0, MELEE, 4.0],
-  ['IT Manager', 45, 310, 43, 1.3, 10, 4.0, { kind: 'tire', percent: 130, ticks: sec(3) }, 'Meeting invite: the target attacks 30% slower for 3 seconds'],
-  ['Bathroom Singer', 10, 95, 11, 0.9, MELEE, 5.5],
-  ['Tailor Drift', 50, 330, 35, 1.4, 10, 5.5, { kind: 'splash', radius: steps(2), percent: 50 }, 'Sound wave: half damage to everyone near the target'],
+  ['Baba', 145, 14, 1.0, MELEE, 5.0],
+  ['Cult Boss', 350, 45, 1.2, 10, 4.5, { kind: 'heal', radius: steps(8), amount: 24, every: sec(4) }, 'Heals nearby allies every 4 seconds'],
+  ['Doll', 95, 17, 0.8, MELEE, 7.0],
+  ['Nun', 490, 61, 1.3, 9, 5.0, { kind: 'slow', percent: 60, ticks: sec(2) }, 'Scream: the target walks 40% slower for 2 seconds'],
+  ['Juhn Sena', 160, 14, 1.1, MELEE, 5.5],
+  ['Rolando SUIII', 400, 48, 1.1, 12, 6.0, { kind: 'power-shot', every: 3, percent: 200 }, 'Every 3rd shot does double damage'],
+  ['IT Employee', 145, 14, 1.0, MELEE, 4.0],
+  ['IT Manager', 440, 59, 1.3, 10, 4.0, { kind: 'tire', percent: 130, ticks: sec(3) }, 'Meeting invite: the target attacks 30% slower for 3 seconds'],
+  ['Bathroom Singer', 125, 15, 0.9, MELEE, 5.5],
+  ['Tailor Drift', 430, 44, 1.4, 10, 5.5, { kind: 'splash', radius: steps(2), percent: 50 }, 'Sound wave: half damage to everyone near the target'],
 ];
 
-export const TROOPS: readonly TroopDef[] = ROWS.map(([name, cost, hp, damage, every, range, speed, ability, text], id) => ({
-  id, name, cost, hp, damage,
+export const TROOPS: readonly TroopDef[] = ROWS.map(([name, hp, damage, every, range, speed, ability, text], id) => ({
+  id, name, damage,
+  hp: Math.round((hp * TROOP_HEALTH_PERCENT) / 100),
+  cost: id % 2 === 1 ? COST_BIG : COST_SMALL,
   type: id >> 1,
-  expensive: id % 2 === 1,
+  big: id % 2 === 1,
   ranged: range > MELEE,
   interval: sec(every),
   range: steps(range),

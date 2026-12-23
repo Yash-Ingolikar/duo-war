@@ -7,7 +7,7 @@
  * Drawing space: feet at (0, 0), up is negative, facing right. Units are the kit's own:
  * `personHeight` says how tall a grown person is in them.
  * The game mirrors, scales and caches the drawings, so a draw call may be slow but must depend only
- * on its arguments. Team outlines are added by the game; `team` is there for clothes and headbands.
+ * on its arguments. `team` colours clothes, headbands and the outline.
  */
 import type { HeroId } from '../rules/index.ts';
 import type { DuelShot, Side } from '../sim/index.ts';
@@ -38,6 +38,8 @@ export interface ArtKit {
   /** Fonts, images, sounds. Resolves when drawing can start. */
   load(): Promise<void>;
 
+  /** True if drawings already carry a team-coloured outline. If not, the game adds one. */
+  readonly outlined: boolean;
   /** Height of an ordinary grown person in drawing units. Everything is scaled from this. */
   readonly personHeight: number;
   /** Space around the feet each frame may use, in drawing units. */
@@ -61,9 +63,14 @@ export interface ArtKit {
   shotColor(troop: number): string;
 
   /**
-   * The still background. The ground starts at `horizon` and fills to the bottom.
+   * The still battlefield. The ground starts at `horizon` and fills to the bottom.
    * `buff` is -1, or 0 Weather, 1 City, 2 Midnight: it changes sky and light, never the map itself.
    */
   drawMap(ctx: Ctx, map: MapId, buff: number, width: number, height: number, horizon: number): void;
+  /** Small moving details over the battlefield, such as petals and rain. Runs every frame, so keep it cheap. */
+  drawMapMotion?(ctx: Ctx, map: MapId, buff: number, width: number, height: number, horizon: number, seconds: number): void;
+  /** The duel's own background. Fighters stand on `ground`. */
+  drawArena(ctx: Ctx, map: MapId, width: number, height: number, ground: number): void;
+  drawArenaMotion?(ctx: Ctx, map: MapId, width: number, height: number, ground: number, seconds: number): void;
 }
 export interface Box { left: number; right: number; up: number; down: number }

@@ -1,11 +1,11 @@
 /** The person playing on this device: the army being picked, and the buttons being held. */
 import {
-  ROUNDS, TROOPS, armyCost, armySize, emptyArmy, goldFor, type Army,
+  ROUNDS, TROOPS, armyCost, armySize, emptyArmy, coinsFor, type Army,
 } from '../rules/index.ts';
 import { NO_INPUT, isLaunchNext, slotsFor, type MatchState, type PlayerInput, type Side } from '../sim/index.ts';
 import type { InputSource } from './source.ts';
 
-export type PickResult = 'ok' | 'no-gold' | 'full' | 'closed';
+export type PickResult = 'ok' | 'no-coins' | 'full' | 'closed';
 
 export class LocalPlayer implements InputSource {
   /** The next army. Nobody else can see it until launch. */
@@ -16,18 +16,20 @@ export class LocalPlayer implements InputSource {
   private wantReady = false;
   private wantForfeit = false;
 
-  constructor(readonly side: Side) {}
+  /** `lockTicks`: picking closes this long before a launch. Online needs a moment to send the army. */
+  constructor(readonly side: Side, private readonly lockTicks = 0) {}
 
   canPick(state: Readonly<MatchState>): boolean {
-    return !state.setup.duelOnly && (state.phase === 'prepare' || state.phase === 'battle') && state.round < ROUNDS;
+    return !state.setup.duelOnly && (state.phase === 'prepare' || state.phase === 'battle') && state.round < ROUNDS
+      && (this.lockTicks === 0 || state.nextLaunch - state.tick > this.lockTicks);
   }
-  goldLeft = (state: Readonly<MatchState>) => goldFor(state.round + 1) - armyCost(this.army);
-  slotsLeft = (state: Readonly<MatchState>) => slotsFor(state as MatchState, this.side, state.round + 1) - armySize(this.army);
+  coinsLeft = (state: Readonly<MatchState>) => coinsFor(state.round + 1) - armyCost(this.army);
+  slotsLeft = (state: Readonly<MatchState>) => slotsFor(state, this.side) - armySize(this.army);
 
   add(state: Readonly<MatchState>, id: number): PickResult {
     if (!this.canPick(state)) return 'closed';
     if (this.slotsLeft(state) <= 0) return 'full';
-    if (this.goldLeft(state) < TROOPS[id].cost) return 'no-gold';
+    if (this.coinsLeft(state) < TROOPS[id].cost) return 'no-coins';
     this.army[id]++;
     return 'ok';
   }

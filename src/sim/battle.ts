@@ -6,7 +6,7 @@
  */
 import {
   FIELD_HALF_DEPTH, FIELD_HALF_LENGTH, FIELD_LIMIT, HEROES, HERO_BODY, HERO_X, SAFE_AREA, TROOPS, TROOP_COUNT,
-  goldFor, legalArmy, multiplier, troopLimitFor, type Army, type TroopDef,
+  coinsFor, legalArmy, multiplier, type Army, type TroopDef,
 } from '../rules/index.ts';
 import type { BattleEvent, HitKind } from './events.ts';
 import { clamp, distSq, isqrt, mulDiv, percent } from './math.ts';
@@ -24,12 +24,12 @@ const BY_POWER = -2;
 export const forward = (side: Side) => (side === 0 ? 1 : -1);
 export const heroX = (side: Side) => -forward(side) * HERO_X;
 
-export const slotsFor = (state: MatchState, side: Side, round: number) =>
-  Math.max(0, Math.min(troopLimitFor(round), FIELD_LIMIT - state.troops[side].length));
+export const slotsFor = (state: Readonly<MatchState>, side: Side) =>
+  Math.max(0, FIELD_LIMIT - state.troops[side].length);
 
 /** Puts an army on the field: melee in front, ranged behind, characters mixed evenly along the line. */
 export function deploy(state: MatchState, side: Side, wanted: Army | undefined, round: number): void {
-  const army = legalArmy(wanted, goldFor(round), slotsFor(state, side, round));
+  const army = legalArmy(wanted, coinsFor(round), slotsFor(state, side));
   const lines: [number[], number[]] = [[], []];
   const left = army.slice();
   for (let any = true; any; ) {
@@ -261,25 +261,26 @@ function guard(tick: Tick, side: Side): void {
   }
 }
 
-/** What each hero's power does on a given tick after it was used. Returns false when it is finished. */
+/** Powers in progress: a moment of build-up, then the hit or hits. */
 function runPowers(tick: Tick): void {
   const { state, events } = tick;
   state.powers = state.powers.filter(({ side, hero, startedAt }) => {
     const age = state.tick - startedAt;
+    const { damage } = HEROES[hero].power;
     const foeSide = other(side);
-    const all = (damage: number, stun = 0) => {
+    const all = (hit: number, stun = 0) => {
       events.push({ type: 'power-strike', side });
       for (const v of state.troops[foeSide]) {
-        const t = tick.strike(foeSide, v, damage, BY_POWER);
-        if (damage > 0) t.by = BY_POWER;
+        const t = tick.strike(foeSide, v, hit, BY_POWER);
+        if (hit > 0) t.by = BY_POWER;
         if (stun) { t.stun = state.tick + stun; tick.effect('stun', foeSide, v); }
       }
     };
-    if (hero === 0) { if (age === 10) all(250); return age < 10; }
-    if (hero === 1) { if (age === 10) all(350, 30); return age < 10; }
-    if (hero === 2) { if (age >= 5 && age % 5 === 0) all(20); return age < 80; }
+    if (hero === 0) { if (age === 10) all(damage); return age < 10; }
+    if (hero === 1) { if (age === 10) all(damage, 30); return age < 10; }
+    if (hero === 2) { if (age >= 5 && age % 5 === 0) all(Math.trunc(damage / 16)); return age < 80; }
     if (age === 5) all(0, 80);
-    if (age === 85) all(250);
+    if (age === 85) all(damage);
     return age < 85;
   });
 }

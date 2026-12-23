@@ -3,9 +3,9 @@ import {
   NO_INPUT, createLog, createMatch, isLaunchNext, record, replay, step, ticksPerSecond,
   type BattleEvent, type MatchLog, type MatchSetup, type MatchState, type PlayerInput,
 } from '../sim/index.ts';
-import type { InputSource } from './source.ts';
+import type { InputSource, Runner } from './source.ts';
 
-export class MatchRunner {
+export class MatchRunner implements Runner {
   state: MatchState;
   log: MatchLog;
   /** 0 to 1: how far real time is between the last tick and the next, for smooth drawing. */

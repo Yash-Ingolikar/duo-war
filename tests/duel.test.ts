@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUEL, HERO_HP, type HeroId } from '../src/rules/index.ts';
+import { DUEL, HEROES, HERO_HP, type HeroId } from '../src/rules/index.ts';
 import { Keys, NO_INPUT, createMatch, step, type MatchState, type PlayerInput } from '../src/sim/index.ts';
 import { play, setup } from './helpers.ts';
 
@@ -23,13 +23,13 @@ describe('duel', () => {
       const t = duel([hero, 0], { gap: 4_000 });
       t.duel!.fighters[0].specialCooldown = 0;
       play(t, 60, (_, side) => (side === 0 ? keys(Keys.special) : NO_INPUT));
-      expect(lost(t, 1), `special ${hero}`).toBe([460, 400, 250, 550][hero]);
+      expect(lost(t, 1), `special ${hero}`).toBe(HEROES[hero].duel.special.damage);
     }
   });
   it('blocking stops 70% and runs out after 2 seconds', () => {
     const s = duel([0, 0], { gap: 2_600 });
     play(s, 12, (_, side) => keys(side === 0 ? Keys.attack : Keys.defend));
-    expect(lost(s, 1)).toBe(52);
+    expect(lost(s, 1)).toBe(Math.trunc(HEROES[0].duel.damage * 0.3));
     play(s, 100, (_, side) => keys(side === 0 ? 0 : Keys.defend));
     expect(s.duel!.fighters[1].blocking).toBe(true);
     play(s, 10, (_, side) => keys(side === 0 ? 0 : Keys.defend));
@@ -39,7 +39,7 @@ describe('duel', () => {
     const s = duel([0, 0], { shield: true, gap: 2_600 });
     play(s, 12, (_, side) => keys(side === 0 ? Keys.attack : 0));
     expect(lost(s, 1)).toBe(0);
-    expect(s.duel!.fighters[1].shield).toBe(1_325);
+    expect(s.duel!.fighters[1].shield).toBe(1_500 - HEROES[0].duel.damage);
     play(s, DUEL.shieldTicks);
     expect(s.duel!.fighters[1].shield).toBe(0);
   });
@@ -56,14 +56,9 @@ describe('duel', () => {
     expect(Math.min(...Array.from({ length: 60 }, (_, d) => fire((t) => (t === 40 + d ? Keys.jump : 0))))).toBe(0);
   });
   it('jumping dodges a bullet', () => {
-    const hit = (jumpAt: number) => {
-      const s = duel([2, 0], { gap: 6_500 });
-      play(s, 1, (_, side) => (side === 0 ? keys(Keys.attack) : NO_INPUT));
-      play(s, 25, () => NO_INPUT);
-      void jumpAt;
-      return lost(s, 1);
-    };
-    expect(hit(0)).toBeGreaterThan(0);
+    const still = duel([2, 0], { gap: 6_500 });
+    play(still, 26, (state, side) => (side === 0 && state.duel!.fighters[0].keys === 0 ? keys(Keys.attack) : NO_INPUT));
+    expect(lost(still, 1)).toBeGreaterThan(0);
     const s = duel([2, 0], { gap: 6_500 });
     play(s, 12, (_, side) => (side === 1 ? keys(Keys.jump) : NO_INPUT));
     play(s, 1, (_, side) => (side === 0 ? keys(Keys.attack) : NO_INPUT));
