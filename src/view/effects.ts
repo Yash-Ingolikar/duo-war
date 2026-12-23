@@ -1,5 +1,5 @@
 /** Short-lived sparks, puffs, slashes and numbers on the battlefield. */
-import { CanvasSource, BitmapText, Container, Sprite, Texture } from 'pixi.js';
+import { BitmapFont, CanvasSource, BitmapText, Container, Sprite, Texture } from 'pixi.js';
 import { INK, calm, canvas } from './look.ts';
 
 export type FxName = 'burst' | 'spark' | 'puff' | 'ring' | 'slash' | 'streak' | 'plus' | 'shard' | 'disc' | 'dash';
@@ -32,6 +32,8 @@ const textures = (): Record<FxName, Texture> => ({
 interface Bit { s: Container; age: number; life: number; vx: number; vy: number; g: number; spin: number; from: number; to: number; fade: boolean; back?: () => void }
 export interface Spray { x: number; y: number; vx?: number; vy?: number; g?: number; life?: number; size?: number; grow?: number; tint?: number | string; spin?: number; turn?: number; fade?: boolean; wide?: number }
 
+const FONT = { fontFamily: 'damage', fontSize: 40 };
+
 export class Effects {
   readonly layer = new Container();
   readonly tex = textures();
@@ -47,9 +49,14 @@ export class Effects {
     this.push(s, o, () => { this.pool.push(s); });
     if (o.wide) s.scale.x *= o.wide;
   }
+  private font = false;
   number(text: string, x: number, y: number, size: number, tint: number): void {
     if (this.words.length > 14) return;
-    const w = new BitmapText({ text, style: { fontFamily: 'Modak', fontSize: 40, fill: '#ffffff', stroke: { color: INK, width: 9 } } });
+    if (!this.font) {
+      this.font = true;
+      BitmapFont.install({ name: 'damage', chars: '0123456789', resolution: 2, style: { fontFamily: 'Modak', fontSize: 40, fill: '#ffffff', stroke: { color: INK, width: 9 } } });
+    }
+    const w = new BitmapText({ text, style: FONT });
     w.anchor.set(0.5); w.tint = tint; w.position.set(x, y);
     this.words.push(w);
     this.push(w, { x, y, vy: -size * 2.2, life: 0.65, size: size / 40, grow: 1.1 }, () => { this.words = this.words.filter((v) => v !== w); w.destroy(); });

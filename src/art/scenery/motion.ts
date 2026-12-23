@@ -10,10 +10,11 @@ import { TAU, alpha, seeded } from './paint.ts';
 type Speck = readonly [number, number, number, number]; // x, y, size, phase: all 0 to 1
 const made = new Map<string, Speck[]>();
 function specks(key: string, n: number): Speck[] {
-  let l = made.get(key);
+  const name = `${key} ${n}`; // the same details can come in different numbers
+  let l = made.get(name);
   if (!l) {
     const r = seeded(key.length * 977 + key.charCodeAt(0) * 31 + n);
-    made.set(key, (l = Array.from({ length: n }, () => [r(), r(), r(), r()] as const)));
+    made.set(name, (l = Array.from({ length: n }, () => [r(), r(), r(), r()] as const)));
   }
   return l;
 }

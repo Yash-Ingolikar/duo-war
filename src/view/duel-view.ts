@@ -134,6 +134,7 @@ export class DuelView {
     const slack = (w / 2) * (1 - 1 / this.zoom);
     const mid = Math.max(-slack, Math.min(slack, ((at[0].x + at[1].x) / 2000) * this.step));
     this.lookAt += (mid - this.lookAt) * ease;
+    this.lookAt = Math.max(-slack, Math.min(slack, this.lookAt)); // never past the edge of the painting
     this.shake *= Math.pow(0.002, dt);
     const jx = this.shake > 0.3 ? Math.sin(this.time * 77) * this.shake : 0; const jy = this.shake > 0.3 ? Math.cos(this.time * 61) * this.shake * 0.5 : 0;
     const z = this.zoom;

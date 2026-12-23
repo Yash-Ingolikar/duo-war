@@ -134,6 +134,7 @@ export class BattleView {
     this.bodies.addChild(body); this.discs.addChild(disc);
     const a: Actor = { side, def: u.def, body, disc, bar: null, fill: null, star: null, x: u.x, y: u.y, oldX: u.x, oldY: u.y, moving: true, hp: u.hp, cooldown: 0, interval: TROOPS[u.def].interval, attacks: 0, attackAge: 9, hurtAge: 9, phase: (u.id * 0.37) % 1, stun: false, slow: false, seen: 0, shiftX: ((u.id * 0.618) % 1 - 0.5) * 0.3, shiftY: ((u.id * 0.382) % 1 - 0.5) * 0.34 };
     this.actors[side].set(u.id, a);
+    this.baker.want('troop', u.def, side, ['walk', 'attack', 'fall', 'idle'], true);
     return a;
   }
   private drop(a: Actor): void { a.body.destroy(); a.disc.destroy(); a.bar?.destroy(); a.fill?.destroy(); a.star?.destroy(); }
@@ -161,7 +162,7 @@ export class BattleView {
     else if (e.type === 'splash') {
       const size = ((e.radius / 1000) * this.stepX) / 56;
       this.fx.add('ring', { x: this.px(e.x, e.y), y: this.py(e.y), size: size * 0.6, grow: 2, tint: this.kit.shotColor(e.def), life: 0.34 });
-      this.fx.add('burst', { x: this.px(e.x, e.y), y: this.py(e.y) - u * 0.25, size: u * 0.016, grow: 1.5, tint: this.kit.shotColor(e.def), life: 0.28, turn: 1 });
+      this.fx.add('burst', { x: this.px(e.x, e.y), y: this.py(e.y) - u * 0.25, size: u * 0.0125, grow: 1.5, tint: this.kit.shotColor(e.def), life: 0.22, turn: 1 });
     } else if (e.type === 'jump') {
       const [x0, y0, x1, y1] = [this.px(e.fromX, e.fromY), this.py(e.fromY) - u * CHEST, this.px(e.x, e.y), this.py(e.y) - u * CHEST];
       this.fx.add('streak', { x: (x0 + x1) / 2, y: (y0 + y1) / 2, turn: Math.atan2(y1 - y0, x1 - x0), size: u * 0.014, wide: Math.hypot(x1 - x0, y1 - y0) / 64 / (u * 0.014), tint: this.kit.shotColor(e.def), life: 0.2 });
@@ -224,12 +225,13 @@ export class BattleView {
     const x = this.px(e.x, e.y) + (a?.shiftX ?? 0) * u; const y = this.py(e.y) + (a?.shiftY ?? 0) * u;
     body.position.set(x, y);
     this.leavers.push({ body, strip, age: 0, life: exit === 'fly' ? 0.9 : Math.min(1.5, strip.seconds), exit, side: e.side, vx: back * u * (3 + Math.random() * 4), vy: -u * (7 + Math.random() * 4), size: this.deep(e.y), def: e.def, puffed: false });
-    if (e.kind === 'strong') this.fx.add('burst', { x, y: y - u * CHEST, size: u * 0.018, grow: 1.5, tint: 0xffd23c, life: 0.25 });
+    if (e.kind === 'strong') this.fx.add('burst', { x, y: y - u * CHEST, size: u * 0.0115, grow: 1.5, tint: 0xffd23c, life: 0.22 });
   }
 
   /** Draws the moment `alpha` of the way from the last tick to the next. */
   frame(state: MatchState, alpha: number, dt: number): void {
     if (!this.ready) return;
+    const began = performance.now();
     this.time += dt;
     const k = 1 / this.baker.scale;
     const size = (this.person / this.kit.personHeight) * k; // texture pixels to CSS pixels
@@ -272,7 +274,7 @@ export class BattleView {
     this.shake *= Math.pow(0.0015, dt);
     this.world.position.set(this.shake > 0.3 ? Math.sin(this.time * 71) * this.shake : 0, this.shake > 0.3 ? Math.cos(this.time * 57) * this.shake * 0.6 : 0);
     this.app.renderer.render(this.app.stage);
-    this.baker.work(3);
+    this.baker.work(Math.max(2, Math.min(7, 14 - (performance.now() - began))));
   }
 
   private show(s: Sprite, strip: Strip, t: number): void {
@@ -282,7 +284,10 @@ export class BattleView {
   }
 
   private bar(a: Actor, full: number, x: number, y: number, width: number): void {
-    if (a.hp >= full) return;
+    // Only the freshly hurt show a bar. Bars on everyone would bury the characters.
+    const show = a.hp < full && a.hurtAge < 1.1;
+    if (a.bar) a.bar.visible = a.fill!.visible = show;
+    if (!show) return;
     if (!a.bar) {
       a.bar = new Sprite(Texture.WHITE); a.bar.tint = INK; a.fill = new Sprite(Texture.WHITE); a.fill.tint = TEAM[a.side];
       this.bars.addChild(a.bar, a.fill);

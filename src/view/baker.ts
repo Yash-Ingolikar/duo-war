@@ -18,12 +18,16 @@ export interface Strip {
 const MOST: Record<HeroClip, number> = { idle: 6, walk: 10, attack: 12, hit: 2, fall: 9, jump: 4, defend: 2, special: 8, power: 12, victory: 8 };
 const LOOPS = new Set<HeroClip>(['idle', 'walk']);
 
+const STAND_INS: readonly HeroClip[] = ['idle', 'walk', 'attack'];
+const LATER = Symbol('later');
+
 export class Baker {
   /** Texture pixels per drawing unit. */
   scale = 0;
   private strips = new Map<string, Strip>();
   private bounds = new Map<string, Box[]>();
-  private queue: (() => void)[] = [];
+  private jobs = new Map<string, Generator<void, Strip>>();
+  private urgent = new Set<string>();
 
   constructor(private readonly kit: ArtKit) {}
 
@@ -37,35 +41,62 @@ export class Baker {
   private clear(): void {
     for (const s of this.strips.values()) s.frames[0]?.texture.source.destroy();
     this.strips.clear();
-    this.queue = [];
+    this.jobs.clear();
+    this.urgent.clear();
   }
   dispose(): void { this.clear(); }
 
   has = (kind: Kind, id: number, clip: HeroClip, side: Side) => this.strips.has(`${kind}${id}${clip}${side}`);
 
+  /**
+   * The strip if it is ready. If not, it is made next, and until then the character keeps a pose it already has.
+   * Only a character with nothing at all is drawn on the spot.
+   */
   strip(kind: Kind, id: number, clip: HeroClip, side: Side): Strip {
     const key = `${kind}${id}${clip}${side}`;
-    let s = this.strips.get(key);
-    if (!s) this.strips.set(key, (s = this.bake(kind, id, clip, side)));
-    return s;
+    const ready = this.strips.get(key);
+    if (ready) return ready;
+    for (const other of STAND_INS) {
+      const s = this.strips.get(`${kind}${id}${other}${side}`);
+      if (s) { this.ask(key, kind, id, clip, side); this.urgent.add(key); return s; }
+    }
+    this.ask(key, kind, id, clip, side);
+    return this.finish(key);
+  }
+  private ask(key: string, kind: Kind, id: number, clip: HeroClip, side: Side): void {
+    if (!this.jobs.has(key) && !this.strips.has(key)) this.jobs.set(key, this.bake(kind, id, clip, side));
+  }
+  private finish(key: string, until = Infinity): Strip {
+    const job = this.jobs.get(key)!;
+    for (;;) {
+      const step = job.next();
+      if (step.done) { this.jobs.delete(key); this.urgent.delete(key); this.strips.set(key, step.value); return step.value; }
+      if (performance.now() > until) throw LATER;
+    }
   }
 
   /** Asks for these to be made soon. */
-  want(kind: Kind, id: number, side: Side, clips: readonly HeroClip[] = ['walk', 'attack', 'fall', 'idle']): void {
-    for (const clip of clips) if (!this.has(kind, id, clip, side)) this.queue.push(() => { this.strip(kind, id, clip, side); });
+  want(kind: Kind, id: number, side: Side, clips: readonly HeroClip[] = ['walk', 'attack', 'fall', 'idle'], soon = false): void {
+    for (const clip of clips) { const key = `${kind}${id}${clip}${side}`; this.ask(key, kind, id, clip, side); if (soon && this.jobs.has(key)) this.urgent.add(key); }
   }
-  /** Spends up to `ms` on waiting strips. */
+  /** Spends about `ms` on waiting strips, one drawing at a time. */
   work(ms: number): void {
     const end = performance.now() + ms;
-    while (this.queue.length && performance.now() < end) this.queue.shift()!();
+    try {
+      while (this.jobs.size && performance.now() < end) {
+        const [first] = this.urgent.size ? this.urgent : this.jobs.keys();
+        this.finish(first, end);
+      }
+    } catch (e) { if (e !== LATER) throw e; }
   }
+  get busy(): boolean { return this.jobs.size > 0; }
 
   private draw(ctx: Ctx, kind: Kind, id: number, clip: HeroClip, t: number, side: Side): void {
     if (kind === 'troop') this.kit.drawTroop(ctx, id, clip as TroopClip, t, side);
     else this.kit.drawHero(ctx, id as HeroId, clip, t, side);
   }
 
-  private measure(kind: Kind, id: number, clip: HeroClip, times: number[]): Box[] {
+  private *measure(kind: Kind, id: number, clip: HeroClip, times: number[]): Generator<void, Box[]> {
     const key = `${kind}${id}${clip}`;
     let list = this.bounds.get(key);
     if (list) return list;
@@ -74,7 +105,8 @@ export class Baker {
     const h = box.up + box.down;
     const k = 110 / Math.max(w, h);
     const [c, ctx] = canvas(w * k, h * k, true);
-    list = times.map((t) => {
+    list = [];
+    for (const t of times) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.setTransform(k, 0, 0, k, box.left * k, box.up * k);
@@ -84,19 +116,20 @@ export class Baker {
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
         if (data[(y * c.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       }
-      if (x1 < 0) return { left: 1, right: 1, up: 1, down: 1 };
+      if (x1 < 0) { list.push({ left: 1, right: 1, up: 1, down: 1 }); continue; }
       const pad = 9 + 1 / k; // room for the outline, and for what the small copy missed
-      return { left: box.left - x0 / k + pad, right: (x1 + 1) / k - box.left + pad, up: box.up - y0 / k + pad, down: (y1 + 1) / k - box.up + pad };
-    });
+      list.push({ left: box.left - x0 / k + pad, right: (x1 + 1) / k - box.left + pad, up: box.up - y0 / k + pad, down: (y1 + 1) / k - box.up + pad });
+      yield;
+    }
     this.bounds.set(key, list);
     return list;
   }
 
-  private bake(kind: Kind, id: number, clip: HeroClip, side: Side): Strip {
+  private *bake(kind: Kind, id: number, clip: HeroClip, side: Side): Generator<void, Strip> {
     const info = kind === 'troop' ? this.kit.troopClip(id, clip as TroopClip) : this.kit.heroClip(id as HeroId, clip);
     const n = Math.max(1, Math.min(info.frames, MOST[clip]));
     const times = Array.from({ length: n }, (_, i) => (LOOPS.has(clip) ? i / n : n === 1 ? 0.5 : i / (n - 1)));
-    const boxes = this.measure(kind, id, clip, times);
+    const boxes = yield* this.measure(kind, id, clip, times);
     const s = this.scale;
     const cell = (b: Box) => [Math.ceil((b.left + b.right) * s), Math.ceil((b.up + b.down) * s)] as const;
     // rows no wider than 2000 pixels, which every phone can hold
@@ -112,7 +145,7 @@ export class Baker {
     const [body, b] = canvas(Math.max(...spots.map((q) => q.w)), Math.max(...spots.map((q) => q.h)));
     const [shape, f] = canvas(body.width, body.height);
     const rim = Math.max(1, (this.kit.personHeight / 250) * 5 * s);
-    times.forEach((t, i) => {
+    for (const [i, t] of times.entries()) {
       const { left, up } = boxes[i];
       const q = spots[i];
       b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, body.width, body.height);
@@ -123,7 +156,8 @@ export class Baker {
       f.globalCompositeOperation = 'source-in'; f.fillStyle = TEAM_GLOW[side]; f.fillRect(0, 0, shape.width, shape.height);
       for (let a = 0; a < 8; a++) out.drawImage(shape, 0, 0, q.w, q.h, q.x + Math.cos((a * Math.PI) / 4) * rim, q.y + Math.sin((a * Math.PI) / 4) * rim, q.w, q.h);
       out.drawImage(body, 0, 0, q.w, q.h, q.x, q.y, q.w, q.h);
-    });
+      yield;
+    }
     const source = new CanvasSource({ resource: sheet, scaleMode: 'linear' });
     return {
       seconds: info.seconds,
