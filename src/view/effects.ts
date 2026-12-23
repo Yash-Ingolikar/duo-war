@@ -1,5 +1,5 @@
 /** Short-lived sparks, puffs, slashes and numbers on the battlefield. */
-import { BitmapText, Container, Sprite, Texture } from 'pixi.js';
+import { CanvasSource, BitmapText, Container, Sprite, Texture } from 'pixi.js';
 import { INK, calm, canvas } from './look.ts';
 
 export type FxName = 'burst' | 'spark' | 'puff' | 'ring' | 'slash' | 'streak' | 'plus' | 'shard' | 'disc' | 'dash';
@@ -8,9 +8,7 @@ function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void
   const [c, x] = canvas(w * 2, h * 2);
   x.scale(2, 2); x.translate(w / 2, h / 2); x.lineJoin = 'round';
   draw(x);
-  const t = Texture.from(c);
-  t.source.resolution = 2; t.source.update(); t.updateUvs();
-  return t;
+  return new Texture({ source: new CanvasSource({ resource: c, resolution: 2, scaleMode: 'linear' }) });
 }
 const star = (c: CanvasRenderingContext2D, r: number, n: number, inner: number, fill: string, line = 3) => {
   c.beginPath();

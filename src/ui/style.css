@@ -64,7 +64,7 @@ button svg{width:22px;height:22px;fill:currentColor;display:block;margin:auto}
 .large .tabs{display:none}.large .groups{gap:12px}.large .group{display:flex;position:relative;padding-top:20px}
 .large .group::before{content:attr(data-name);position:absolute;top:-2px;left:4px;color:#fff;font-size:15px;line-height:20px}.large .group.boosted::before{color:var(--sun);content:attr(data-name) " boost: hits harder"}
 .large .pair{flex-direction:column}.large .type>small{font-size:12px;letter-spacing:-.04em}.large .type>b{font-size:14px;line-height:18px}
-.large .card small{display:block;position:absolute;left:0;right:0;top:0;font-size:12px;line-height:14px;background:#fff;white-space:nowrap;overflow:hidden;text-align:center;letter-spacing:-.045em;z-index:1}.large .card s{top:14px;border-radius:7px 0 0 7px;z-index:2}
+.large .card small{display:block;position:absolute;left:0;right:0;top:0;font-size:12px;line-height:14px;background:#fff;white-space:nowrap;overflow:hidden;text-align:center;letter-spacing:-.045em;z-index:1}.large .card small.long{font-size:11px;letter-spacing:-.07em}.large .card canvas{width:72px!important;height:62px!important;bottom:0}.large .card s{top:14px;border-radius:7px 0 0 7px;z-index:2}
 
 /* duel buttons */
 .pad{position:absolute;inset:auto 12px 10px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none!important}.moves,.acts{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
@@ -76,10 +76,10 @@ button svg{width:22px;height:22px;fill:currentColor;display:block;margin:auto}
 /* menus */
 .sheet{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:8px;overflow:auto;touch-action:pan-y;background:#1b1230a8}.sheet.menu{background:#1b123045}
 h1{margin:0;font:400 clamp(50px,9vw,112px)/.86 var(--title);color:var(--sun);-webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-align:center;filter:drop-shadow(0 5px 0 var(--red));padding-top:.08em}
-.panel{background:#fff;border:4px solid var(--ink);border-radius:18px;padding:12px 16px 14px;width:min(760px,100%);box-shadow:0 6px 0 var(--ink)}.panel.small{width:min(520px,100%)}
+.panel{background:#fff;border:4px solid var(--ink);border-radius:18px;padding:12px 16px 14px;width:min(800px,100%);box-shadow:0 6px 0 var(--ink)}.panel.small{width:min(520px,100%)}
 h2{margin:2px 0 4px;font:400 32px/1 var(--title)}.panel p{margin:6px 0 10px;font-weight:600}.panel ul{margin:0 0 10px;padding-left:20px;font-weight:600;line-height:1.35}
 .four{display:flex;gap:8px}.four button{flex:1;height:120px;padding:0;position:relative;overflow:hidden;background:#cfe9ff;box-shadow:none}.four canvas{position:absolute;left:50%;top:2px;transform:translateX(-50%)}.four span{position:absolute;left:0;right:0;bottom:0;background:var(--ink);color:#fff;font-size:14px;line-height:20px}.four [aria-pressed=true] span{background:var(--red)}
-.about{min-height:3.8em}
+.about{min-height:2.5em}
 .choices{display:flex;gap:18px;margin:6px 0 12px;flex-wrap:wrap}.choice{display:flex;gap:6px;align-items:center}.choice>span{margin-right:2px}.choice button{padding:0 11px;box-shadow:none;min-height:40px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .low h1{font-size:44px}.low .panel{padding:7px 12px 10px;width:min(780px,100%)}.low .sheet{gap:4px}.low .four button{height:88px}.low .four canvas{top:-8px}.low .choices{margin:3px 0 7px;gap:12px;flex-wrap:nowrap}.low .panel p{margin:3px 0;font-size:14px;min-height:0}.low .about{min-height:2.5em!important;line-height:1.2}.low .panel ul{font-size:14px;line-height:1.25;margin-bottom:6px}.low h2{font-size:26px}.low .choice button{padding:0 9px;font-size:14px}.low .row{gap:7px}.low .row button{padding-left:12px;padding-right:12px}

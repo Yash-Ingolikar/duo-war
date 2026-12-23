@@ -37,7 +37,7 @@ export function heroPicture(id: HeroId, w: number, h: number, side: Side, view: 
   const g = c.getContext('2d')!;
   const tall = 300;
   const s = view === 'full' ? (c.height * 0.94) / (tall * 1.08) : view === 'bust' ? c.height / (tall * 0.56) : c.height / (tall * 0.33);
-  const feet = view === 'full' ? c.height * 0.97 : view === 'bust' ? c.height + tall * 0.52 * s : c.height * 0.5 + tall * 0.86 * s;
+  const feet = view === 'full' ? c.height * 0.97 : view === 'bust' ? c.height + tall * 0.36 * s : c.height * 0.5 + tall * 0.79 * s;
   g.setTransform(side && view === 'face' ? -s : s, 0, 0, s, c.width / 2, feet);
   art.drawHero(g, id, clip, t, side);
   return c;

@@ -11,7 +11,9 @@ interface Bit { kind: 'star' | 'ring' | 'arc' | 'dust' | 'chip' | 'word' | 'pill
 
 const HERO_UNITS = 300;
 /** Drawn heights are stretched so a jump clears what it should clear in the picture too. */
-const LIFT = 1.55;
+const LIFT = 1.25;
+/** Heroes are drawn at least this many milli-steps apart, so two fighters up close don't cover each other. */
+const ELBOW = 3_300;
 const SPECIAL_COLOR = ['#ff5a4a', '#b98bff', '#ffd23c', '#8fe9ff'];
 
 export class DuelView {
@@ -116,11 +118,19 @@ export class DuelView {
     const ctx = this.canvas.getContext('2d')!;
     const r = pixelRatio(); const { w, h, ground } = this;
     const at = SIDES.map((s) => { const l = this.looks[s]; const k = Math.min(1, alpha); return { x: l.oldX + (l.x - l.oldX) * k, y: l.oldY + (l.y - l.oldY) * k }; });
+    const near = at[1].x - at[0].x;
+    if (Math.abs(near) < ELBOW) {
+      const level = Math.max(0, 1 - Math.abs(at[0].y - at[1].y) / 2_500);
+      const push = ((ELBOW - Math.abs(near)) / 2) * level * (near === 0 ? d.fighters[0].facing : Math.sign(near));
+      at[0].x -= push; at[1].x += push;
+    }
     // Camera: close when the heroes are close.
     const gap = Math.abs(at[0].x - at[1].x) / 1000;
-    const want = Math.max(1, Math.min(1.42, 40 / (gap + 19)));
+    const top = Math.max(at[0].y, at[1].y);
+    const room = (ground - 58) / (this.hero * 285 + (top / 1000) * this.step * LIFT); // keeps a jumping hero's head on screen
+    const want = Math.max(1, Math.min(1.38, 40 / (gap + 19), room));
     const ease = 1 - Math.pow(0.04, dt);
-    this.zoom += (want - this.zoom) * ease;
+    this.zoom += (want - this.zoom) * (want < this.zoom ? 1 - Math.pow(0.0004, dt) : ease);
     const slack = (w / 2) * (1 - 1 / this.zoom);
     const mid = Math.max(-slack, Math.min(slack, ((at[0].x + at[1].x) / 2000) * this.step));
     this.lookAt += (mid - this.lookAt) * ease;
@@ -152,8 +162,8 @@ export class DuelView {
       if (f.blocking) { ctx.beginPath(); ctx.arc(X(at[s].x) + f.facing * this.hero * 40, Y(at[s].y) - this.hero * 140, this.hero * 120, f.facing > 0 ? -1.2 : Math.PI - 1.2, f.facing > 0 ? 1.2 : Math.PI + 1.2); ctx.lineWidth = 5; ctx.strokeStyle = '#ffffffcc'; ctx.stroke(); }
       if (f.shield > 0 && d.tick >= DUEL.introTicks - 60 && state.phase === 'duel') {
         const left = DUEL.introTicks + DUEL.shieldTicks - d.tick; const x = X(at[s].x); const y = Y(at[s].y) - this.hero * 145;
-        ctx.globalAlpha = left < 120 && d.tick % 16 < 8 ? 0.25 : 0.4 + (0.6 * f.shield) / DUEL.shield;
-        ctx.beginPath(); ctx.ellipse(x, y, this.hero * 135, this.hero * 180, 0, 0, 7); ctx.fillStyle = '#7fe3ff2e'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#d6f6ff'; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.globalAlpha = left < 120 && d.tick % 16 < 8 ? 0.25 : 0.3 + (0.5 * f.shield) / DUEL.shield;
+        ctx.beginPath(); ctx.ellipse(x, y, this.hero * 112, this.hero * 165, 0, 0, 7); ctx.fillStyle = '#7fe3ff1f'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#d6f6ff'; ctx.stroke(); ctx.globalAlpha = 1;
       }
       if (f.guard < DUEL.guardMax && state.phase === 'duel') { const bw = this.hero * 150; const x = X(at[s].x) - bw / 2; ctx.fillStyle = INK; ctx.fillRect(x - 1, ground + 12, bw + 2, 7); ctx.fillStyle = f.guardBroken ? '#ff6a5a' : '#fff'; ctx.fillRect(x, ground + 13, (bw * f.guard) / DUEL.guardMax, 5); }
     }

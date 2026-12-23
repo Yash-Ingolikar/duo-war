@@ -4,7 +4,7 @@
  * Plays any Runner, so a bot match and an online match look the same to it. It draws, plays sound and passes
  * the buttons on to `player`. What happens after the match is up to whoever opened it (`onOver`).
  */
-import { MAPS } from '../art/kit.ts';
+import type { MapId } from '../art/kit.ts';
 import { matchSounds, pauseSound, play, setMood, stopSounds, toggleSound, soundOn, unlock } from '../audio/index.ts';
 import type { LocalPlayer } from '../match/local.ts';
 import type { Runner } from '../match/source.ts';
@@ -22,14 +22,13 @@ export interface MatchScreenOptions {
   runner: Runner;
   /** The person on this device. May be on either side. */
   player: LocalPlayer;
-  /** Position in MAPS. */
-  map: number;
+  map: MapId;
   /** Names of the left and right player. */
   names: readonly [string, string];
   /** The person chose to leave before the end. */
   onExit: () => void;
-  /** The match has ended and the last moment has been shown. */
-  onOver: (state: MatchState) => void;
+  /** The match has ended and the last moment has been shown. Return a panel to show it over the battlefield. */
+  onOver: (winner: 0 | 1 | 2, state: MatchState) => HTMLElement | void;
   /** Against a bot the match can stand still. Friends can't pause each other. */
   canPause?: boolean;
   /** Shows how to play before the first pick. */
@@ -56,7 +55,7 @@ export function startMatchScreen(o: MatchScreenOptions): MatchScreen {
   const sides = SIDES.map((s) => {
     const lag = h('i', { class: 'lag' }); const fill = h('i', {}); const number = h('span', {});
     const face = h('div', { class: 'face' }, heroPicture(state().heroes[s].hero, 46, 46, s, 'face'));
-    const name = h('b', {}, h('span', {}, names[s]), s === me ? h('em', {}, 'You') : null);
+    const name = h('b', {}, h('span', {}, names[s]), s === me && names[s] !== 'You' ? h('em', {}, 'You') : null);
     const el = h('div', { class: `side t${s}` }, face, h('div', { class: 'health' }, name, h('div', { class: 'bar' }, lag, fill, number)));
     return { el, lag, fill, number };
   });
@@ -99,6 +98,14 @@ export function startMatchScreen(o: MatchScreenOptions): MatchScreen {
     panel.replaceChildren(h('div', { class: 'panel' }, h('h2', {}, first ? 'How to play' : o.canPause ? 'Paused' : 'Match menu'), howToPlay(state().duel !== null), h('div', { class: 'row' }, close, sound, first ? null : leave)));
     panel.hidden = false;
     close.focus({ preventScroll: true });
+  }
+
+  function showEnd(): void {
+    const s = state();
+    const end = o.onOver(s.winner as 0 | 1 | 2, s);
+    if (!end || gone) return;
+    panel.replaceChildren(h('div', { class: 'panel small' }, end));
+    panel.hidden = false;
   }
 
   // ---- layout ----
@@ -179,7 +186,7 @@ export function startMatchScreen(o: MatchScreenOptions): MatchScreen {
     if (state().phase === 'over') {
       if (!over) refresh(true);
       over += dt;
-      if (over - dt < OVER_SECONDS && over >= OVER_SECONDS) { pad.active = false; o.onOver(state()); }
+      if (over - dt < OVER_SECONDS && over >= OVER_SECONDS) { pad.active = false; showEnd(); }
     }
   }
   let noticed = false;
@@ -191,7 +198,7 @@ export function startMatchScreen(o: MatchScreenOptions): MatchScreen {
   stage.el.addEventListener('pointerdown', tapped, true);
 
   layout();
-  theatre.open(MAPS[o.map] ?? MAPS[0], state());
+  theatre.open(o.map, state());
   theatre.prepareRival(foe);
   const offResize = stage.onResize(layout);
   refresh(true);

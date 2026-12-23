@@ -62,7 +62,7 @@ export function showMenu(o: { onPlay: (c: Choices, duelOnly: boolean) => void; o
       h('div', { class: 'row' },
         h('button', { class: 'main', onclick: () => go(false) }, 'Play the bot'),
         h('button', { class: 'friend', onclick: () => { save(c); play('tap'); o.onFriend(); } }, 'Play a friend'),
-        h('button', { onclick: () => go(true) }, 'Only the hero duel'),
+        h('button', { onclick: () => go(true) }, 'Hero duel only'),
         h('button', { onclick: () => help.hidden = false }, 'How to play'), sound)));
   const help = h('div', { class: 'sheet', hidden: true }, h('div', { class: 'panel' }, h('h2', {}, 'How to play'), howToPlay(), howToPlay(true), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => help.hidden = true }, 'Got it'))));
   main.addEventListener('pointerdown', unlock, true);

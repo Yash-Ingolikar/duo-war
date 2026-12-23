@@ -4,6 +4,7 @@ import '@fontsource/baloo-2/800.css';
 import '@fontsource/modak/400.css';
 import './ui/style.css';
 import { art, MAPS } from './art/index.ts';
+import { unlock } from './audio/index.ts';
 import { BotPlayer } from './bot/index.ts';
 import { createThinker } from './bot/think.ts';
 import { LocalPlayer } from './match/local.ts';
@@ -13,6 +14,7 @@ import { heroes as heroNames } from './ui/names.ts';
 import { startDemo } from './ui/demo.ts';
 import { startMatchScreen, useTheatre } from './ui/match-screen.ts';
 import { loadChoices, showMenu, showResult, type Choices } from './ui/menu.ts';
+import { openRoom } from './ui/room.ts';
 import { resultText } from './ui/result.ts';
 import { stage } from './ui/stage.ts';
 import { Theatre } from './view/theatre.ts';
@@ -38,8 +40,14 @@ function menu(): void {
 }
 
 function friend(code?: string): void {
-  void code;
-  menu();
+  stopDemo();
+  stopDemo = startDemo(theatre, () => stage.el.classList.contains('in-match'));
+  stage.screens.replaceChildren();
+  const root = document.createElement('div');
+  root.className = 'sheet';
+  stage.screens.append(root);
+  root.addEventListener('pointerdown', unlock, true);
+  openRoom(root, code, menu);
 }
 
 function playBot(c: Choices, duelOnly: boolean): void {
@@ -55,9 +63,9 @@ function playBot(c: Choices, duelOnly: boolean): void {
   const bot = `${heroNames[rival]} (${c.level} bot)`;
   const close = () => { screen.dispose(); runner.dispose(); };
   const screen = startMatchScreen({
-    runner, player, map, names: [heroNames[c.hero], bot], canPause: true, teach,
+    runner, player, map: MAPS[map], names: [heroNames[c.hero], bot], canPause: true, teach,
     onExit: () => { close(); menu(); },
-    onOver: (s) => showResult({ ...resultText(s, 0, 'The bot'), again: () => { close(); playBot(loadChoices(), duelOnly); }, menu: () => { close(); menu(); } }),
+    onOver: (_, s) => showResult({ ...resultText(s, 0, 'The bot'), again: () => { close(); playBot(loadChoices(), duelOnly); }, menu: () => { close(); menu(); } }),
   });
   if (import.meta.env.DEV) Object.assign(window, { game: { runner, player, theatre } });
 }

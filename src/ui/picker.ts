@@ -64,7 +64,7 @@ export class Picker {
     const t = TROOPS[id];
     const count = h('s', {}); const live = h('em', {});
     const el = h('button', { class: `card${t.big ? ' big' : ''}`, 'aria-label': `${t.name}, ${t.cost} coin${t.cost > 1 ? 's' : ''}`, title: `${t.name}: ${t.abilityText}` },
-      troopPicture(id, 60, 52, this.player.side), h('small', {}, t.name), h('u', {}, String(t.cost)), count, live);
+      troopPicture(id, 60, 52, this.player.side), h('small', { class: t.name.length > 13 ? 'long' : '' }, t.name), h('u', {}, String(t.cost)), count, live);
     this.cards[id] = { el, count, live };
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); });
     el.addEventListener('pointerdown', (e) => this.press(e, id));

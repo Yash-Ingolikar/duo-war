@@ -13,6 +13,8 @@ interface Actor {
   x: number; y: number; oldX: number; oldY: number; moving: boolean;
   hp: number; cooldown: number; interval: number; attacks: number;
   attackAge: number; hurtAge: number; phase: number; stun: boolean; slow: boolean; seen: number;
+  /** A small personal offset, so troops on the same spot don't hide each other. */
+  shiftX: number; shiftY: number;
 }
 interface Leaver { body: Sprite; strip: Strip; age: number; life: number; exit: string; side: Side; vx: number; vy: number; size: number; def: number; puffed: boolean }
 interface HeroActor { body: Sprite; clip: HeroClip; age: number; aim: number }
@@ -73,7 +75,7 @@ export class BattleView {
     this.midY = h - dock - 8 - (this.stepY * FIELD_HALF_DEPTH) / 1000;
     this.horizon = Math.round(this.midY - (this.stepY * FIELD_HALF_DEPTH) / 1000 - this.person * 0.12);
     if (!this.ready) return;
-    this.app.renderer.resize(w, h);
+    this.app.renderer.resize(w, h - (dock > 60 ? dock - 4 : 0)); // nothing is drawn behind the tray
     this.baker.setScale((this.person / this.kit.personHeight) * pixelRatio() * 1.08);
     this.shotFrames.clear();
     this.drawMarks();
@@ -99,8 +101,13 @@ export class BattleView {
   }
 
   private deep = (y: number) => 1 + (y / FIELD_HALF_DEPTH) * 0.07;
+  /**
+   * Fights happen near the middle row, so rows are drawn further apart there. Only the picture is stretched:
+   * the battle itself is untouched.
+   */
+  private spread = (y: number) => { const k = Math.min(1, Math.abs(y) / FIELD_HALF_DEPTH); return Math.sign(y) * FIELD_HALF_DEPTH * (1 - Math.pow(1 - k, 1.75)); };
   px = (x: number, y: number) => this.w / 2 + (x / 1000) * this.stepX * (1 + (y / FIELD_HALF_DEPTH) * 0.02);
-  py = (y: number) => this.midY + (y / 1000) * this.stepY;
+  py = (y: number) => this.midY + (this.spread(y) / 1000) * this.stepY;
 
   /** Takes in one tick: new places, then what happened. */
   afterTick(state: MatchState, events: BattleEvent[]): void {
@@ -125,7 +132,7 @@ export class BattleView {
     const disc = new Sprite(this.fx.tex.disc);
     disc.anchor.set(0.5); disc.tint = TEAM[side];
     this.bodies.addChild(body); this.discs.addChild(disc);
-    const a: Actor = { side, def: u.def, body, disc, bar: null, fill: null, star: null, x: u.x, y: u.y, oldX: u.x, oldY: u.y, moving: true, hp: u.hp, cooldown: 0, interval: TROOPS[u.def].interval, attacks: 0, attackAge: 9, hurtAge: 9, phase: (u.id * 0.37) % 1, stun: false, slow: false, seen: 0 };
+    const a: Actor = { side, def: u.def, body, disc, bar: null, fill: null, star: null, x: u.x, y: u.y, oldX: u.x, oldY: u.y, moving: true, hp: u.hp, cooldown: 0, interval: TROOPS[u.def].interval, attacks: 0, attackAge: 9, hurtAge: 9, phase: (u.id * 0.37) % 1, stun: false, slow: false, seen: 0, shiftX: ((u.id * 0.618) % 1 - 0.5) * 0.3, shiftY: ((u.id * 0.382) % 1 - 0.5) * 0.34 };
     this.actors[side].set(u.id, a);
     return a;
   }
@@ -214,11 +221,10 @@ export class BattleView {
     const body = new Sprite();
     this.bodies.addChild(body);
     const back = e.side ? 1 : -1;
-    const x = this.px(e.x, e.y); const y = this.py(e.y);
+    const x = this.px(e.x, e.y) + (a?.shiftX ?? 0) * u; const y = this.py(e.y) + (a?.shiftY ?? 0) * u;
     body.position.set(x, y);
     this.leavers.push({ body, strip, age: 0, life: exit === 'fly' ? 0.9 : Math.min(1.5, strip.seconds), exit, side: e.side, vx: back * u * (3 + Math.random() * 4), vy: -u * (7 + Math.random() * 4), size: this.deep(e.y), def: e.def, puffed: false });
     if (e.kind === 'strong') this.fx.add('burst', { x, y: y - u * CHEST, size: u * 0.018, grow: 1.5, tint: 0xffd23c, life: 0.25 });
-    void a;
   }
 
   /** Draws the moment `alpha` of the way from the last tick to the next. */
@@ -235,7 +241,7 @@ export class BattleView {
         const def = TROOPS[a.def];
         a.attackAge += dt; a.hurtAge += dt;
         const x = a.oldX + (a.x - a.oldX) * alpha; const y = a.oldY + (a.y - a.oldY) * alpha;
-        const sx = this.px(x, y); const sy = this.py(y); const z = this.deep(y);
+        const sx = this.px(x, y) + a.shiftX * u; const sy = this.py(y) + a.shiftY * u; const z = this.deep(y);
         // The blow is timed so it lands exactly when the damage does: wind up before, follow through after.
         const attack = this.baker.strip('troop', a.def, 'attack', side);
         const swing = Math.min(attack.seconds, (a.interval / TICKS_PER_SECOND) * 0.96);
