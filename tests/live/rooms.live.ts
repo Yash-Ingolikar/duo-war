@@ -1,7 +1,8 @@
 /**
  * The real room server, run by Cloudflare's own engine on this computer, with two real connections.
- * `npm run test:rooms`. Takes about a minute because the duel runs in real time.
+ * `npm run test:rooms`. Takes up to a minute because the duel runs in real time.
  */
+import { mkdirSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { unstable_startWorker } from 'wrangler';
 import { Keys, fingerprint } from '../../src/sim/index.ts';
@@ -13,10 +14,11 @@ let origin = '';
 const open: RoomClient[] = [];
 
 beforeAll(async () => {
-  worker = await unstable_startWorker({ config: 'wrangler.jsonc', assets: undefined, dev: { server: { port: 0 }, persist: false, logLevel: 'warn' } });
+  mkdirSync('dist', { recursive: true }); // the config serves the built game from here
+  worker = await unstable_startWorker({ config: 'wrangler.jsonc', dev: { server: { port: 0 }, persist: false, logLevel: 'warn' } });
   origin = (await worker.url).origin;
 }, 60_000);
-afterAll(async () => { for (const c of open) c.leave(); await worker.dispose(); });
+afterAll(async () => { for (const c of open) c.leave(); await worker?.dispose(); });
 
 const token = () => crypto.randomUUID();
 const until = async (what: string, ok: () => boolean, ms = 5_000) => {
@@ -35,6 +37,15 @@ const join = (code: string, t = token(), spare?: string) => {
 const animate = (c: RoomClient, each: (m: OnlineMatch) => void = () => {}) =>
   setInterval(() => { if (c.match) { each(c.match); c.match.runner.advance(0, () => {}); } }, 16);
 
+/** Runs at the rival swinging, so the duel is over in well under a minute. */
+const charge = (m: OnlineMatch) => {
+  const f = m.runner.state.duel?.fighters;
+  if (!f) return;
+  const right = f[m.side === 0 ? 1 : 0].x > f[m.side].x;
+  m.player.setKeys((right ? Keys.right : Keys.left) | Keys.attack | (m.runner.state.tick % 2 ? Keys.special : 0));
+  m.player.power();
+};
+
 it.concurrent('makes a room, turns away strangers, and knows when a code is wrong', async () => {
   const code = await createRoom(origin);
   expect(cleanCode(code)).toBe(code);
@@ -50,21 +61,23 @@ it.concurrent('makes a room, turns away strangers, and knows when a code is wron
 it.concurrent('plays a real duel to the end, through a lost connection, then a rematch', async () => {
   const code = await createRoom(origin, true);
   const mine = token();
-  const a = join(code), b = join(code, mine);
+  const a = join(code);
+  await until('the first seat', () => a.status === 'online'); // so a is on the left
+  const b = join(code, mine);
   await until('both seated', () => !!a.friend && !!b.friend);
-  a.setHero(1); b.setHero(0);
+  a.setHero(1); b.setHero(1);
   a.setReady(true); b.setReady(true);
   await until('the match', () => !!a.match && !!b.match);
   const timers = [
-    animate(a, (m) => m.player.setKeys(m.runner.state.tick % 300 < 150 ? Keys.right | Keys.attack : Keys.attack | Keys.special)),
-    animate(b, (m) => m.player.setKeys(Keys.left | Keys.attack | (m.runner.state.tick % 200 < 60 ? Keys.jump : 0))),
+    animate(a, charge),
+    animate(b, charge),
   ];
   await new Promise((r) => setTimeout(r, 7_000));
   // The same player from another tab: the old connection is told, and the new one catches up by itself.
   const again = join(code, mine);
+  timers.push(animate(again, charge));
   await until('taking over', () => b.status === 'ended' && !!again.match && again.match.runner.state.phase === 'duel');
   expect(b.error).toBe('replaced');
-  timers.push(animate(again, (m) => m.player.setKeys(Keys.left | Keys.attack)));
   await until('the end', () => a.match!.runner.state.phase === 'over' && again.match!.runner.state.phase === 'over', 100_000);
   expect(fingerprint(a.match!.runner.state)).toBe(fingerprint(again.match!.runner.state));
   expect(a.match!.runner.result).toMatchObject({ reason: 'played' });
@@ -73,6 +86,6 @@ it.concurrent('plays a real duel to the end, through a lost connection, then a r
   await until('the rematch', () => a.match!.runner.matchId === first + 1 && again.match!.runner.matchId === first + 1);
   again.leave();
   await until('the win', () => a.match!.runner.result?.reason === 'left');
-  expect(a.match!.runner.result!.winner).toBe(0);
+  expect(a.match!.runner.result!.winner).toBe(a.side);
   timers.forEach(clearInterval);
 }, 120_000);
