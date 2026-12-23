@@ -35,7 +35,7 @@ button svg{width:22px;height:22px;fill:currentColor;display:block;margin:auto}
 .play .notice{position:absolute;left:50%;top:66px;transform:translateX(-50%);background:var(--ink);color:#fff;border:2px solid var(--sun);border-radius:10px;padding:5px 16px;white-space:nowrap;pointer-events:none}
 
 /* picking the next army */
-.dock{position:absolute;left:0;right:0;bottom:0;height:var(--dock);background:var(--ink);border-top:4px solid var(--gold);padding:4px 6px 5px;padding-left:max(6px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:4px}
+.dock{isolation:isolate;position:absolute;left:0;right:0;bottom:0;height:var(--dock);background:var(--ink);border-top:4px solid var(--gold);padding:4px 6px 5px;padding-left:max(6px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:4px}
 .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;margin-bottom:9px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:2px 12px;white-space:nowrap;font-size:14px;pointer-events:none;max-width:96%;overflow:hidden;text-overflow:ellipsis}.hint em{font-style:normal;font-weight:800;color:#0b7d3e}
 .tray{display:flex;gap:8px;align-items:center;color:#fff;font-size:14px;white-space:nowrap}.grow{flex:1}
 .tray button{flex:none;min-height:30px;padding:0 11px;border:0;box-shadow:none;border-radius:7px;font-size:14px;background:var(--violet);color:#fff}.tray .ready{background:var(--gold);color:var(--ink)}.tray .fill{background:var(--green);color:var(--ink)}

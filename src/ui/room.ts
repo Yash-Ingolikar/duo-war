@@ -1,14 +1,12 @@
 /** Playing a friend: making or joining a room, the lobby, the online match, and playing again. */
-import '@fontsource/baloo-2/600.css';
-import '@fontsource/baloo-2/700.css';
-import '@fontsource/modak';
 import './room.css';
 import { MAPS, art, type MapId } from '../art/index.ts';
 import { HEROES, type HeroId } from '../rules/index.ts';
-import type { Side } from '../sim/index.ts';
+import type { MatchState, Side } from '../sim/index.ts';
 import { RoomClient, createRoom, type OnlineMatch } from '../net/client.ts';
 import { CODE_LENGTH, cleanCode, type Result, type RoomError, type SeatView } from '../net/protocol.ts';
-import { startMatchScreen } from './match-screen.ts';
+import { startMatchScreen, type MatchScreen } from './match-screen.ts';
+import { resultText } from './result.ts';
 
 const MAP_NAMES: Record<MapId, string> = { blossom: 'Cherry blossom', volcano: 'Volcano', rooftop: 'Neon rooftop' };
 const COLORS = ['var(--blue)', 'var(--red)'] as const;
@@ -98,9 +96,9 @@ export function openRoom(root: HTMLElement, code?: string, onExit: () => void = 
   const page = el('div', { className: 'rm' });
   root.append(page);
   let client: RoomClient | null = null;
-  let screen: { notice(text: string | null): void; dispose(): void } | null = null;
+  let screen: MatchScreen | null = null;
   let match: OnlineMatch | null = null;
-  let ending: { panel: HTMLElement; winner: number } | null = null;
+  let ending: { panel: HTMLElement; state: MatchState } | null = null;
   let copied = false;
   let gone = false;
 
@@ -234,27 +232,27 @@ export function openRoom(root: HTMLElement, code?: string, onExit: () => void = 
     endMatch();
     match = next;
     ending = null;
-    page.hidden = true;
+    root.hidden = true; // or it would cover the battle
     screen = startMatchScreen({
       runner: next.runner,
       player: next.player,
       map: MAPS[next.map],
       names: next.side === 0 ? ['You', 'Friend'] : ['Friend', 'You'],
       onExit: exit,
-      onOver: (winner) => {
-        ending = { panel: el('div', { className: 'rm' }), winner };
-        ending.panel.style.position = 'static';
+      onOver: (_, state) => {
+        ending = { panel: el('div'), state };
         drawEnding();
         return ending.panel;
       },
     });
+    if (import.meta.env.DEV) Object.assign(window, { online: next });
   }
   function endMatch(): void {
     screen?.dispose();
     screen = null;
     match = null;
     ending = null;
-    page.hidden = false;
+    root.hidden = false;
   }
 
   /** A line over the battle while someone's connection is down. */
@@ -277,19 +275,20 @@ export function openRoom(root: HTMLElement, code?: string, onExit: () => void = 
     if (!ending || !client || !match) return;
     const c = client;
     const result: Result | null = match.runner.result;
-    const won = ending.winner === match.side;
-    const title = ending.winner === 2 ? 'A tie!' : won ? 'You win!' : 'You lose';
-    const why = result?.reason === 'left' && won ? 'Your friend left the battle.'
+    const { winner } = ending.state;
+    const won = winner === match.side;
+    const words = resultText(ending.state, match.side, 'Your friend');
+    const text = result?.reason === 'left' && won ? 'Your friend left the battle.'
       : result?.reason === 'away' ? (won ? 'Your friend was away too long.' : 'You were away for more than 60 seconds.')
-        : ending.winner === 2 ? 'Both heroes fell together.' : '';
+        : words.text;
     const friend = c.friend;
-    const again = button(c.me?.ready ? 'Waiting for your friend' : friend?.ready ? 'Accept rematch' : 'Rematch', () => c.setReady(!c.me?.ready), `rm-big${c.me?.ready ? ' on' : ''}`);
+    const again = button(c.me?.ready ? 'Waiting for your friend' : friend?.ready ? 'Accept rematch' : 'Rematch', () => c.setReady(!c.me?.ready), `main${c.me?.ready ? ' rm-on' : ''}`);
     again.disabled = c.status !== 'online' || !friend?.connected;
     const status = c.status !== 'online' ? 'Connection lost. Reconnecting.' : !friend ? 'Your friend has left the room.'
       : !friend.connected ? 'Your friend is not connected right now.' : friend.ready && !c.me?.ready ? 'Your friend wants a rematch.' : '';
     ending.panel.replaceChildren(
-      el('h1', { textContent: title }), ...(why ? [el('p', { textContent: why })] : []), el('p', { textContent: status, role: 'status' }),
-      el('div', { className: 'rm-row' }, again, button('Change hero or map', () => { c.setReady(false); endMatch(); draw(); }), button('Leave room', exit, 'rm-plain')));
+      el('h2', { textContent: words.title }), el('p', { textContent: text }), el('p', { textContent: status, role: 'status' }),
+      el('div', { className: 'row' }, again, button('Change hero or map', () => { c.setReady(false); endMatch(); draw(); }), button('Leave room', exit)));
   }
 
   const onVisible = () => client?.setHidden(document.hidden);
