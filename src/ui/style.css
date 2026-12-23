@@ -86,3 +86,5 @@ h2{margin:2px 0 4px;font:400 32px/1 var(--title)}.panel p{margin:6px 0 10px;font
 .low .face{width:42px;height:42px}
 .narrow .head{gap:6px}.narrow .tabs{width:66px}.narrow .shelf .power{width:66px}.narrow .shelf .power span{display:none}.narrow .middle{padding:3px 7px;gap:5px}.narrow .tray{gap:5px;font-size:13px}.narrow .tray button{padding:0 7px;font-size:13px}.narrow .choice button{font-size:13px;padding:0 6px}.narrow .type>small{font-size:11px;letter-spacing:-.04em}.narrow .card canvas{width:44px!important;height:38px!important}.narrow .pad button{width:62px}.narrow .pad .attack{width:80px}
 @media(prefers-reduced-motion:reduce){.banner.on{animation-name:calm}@keyframes calm{0%,80%{opacity:1}100%{opacity:0}}}
+/* Smaller PC windows: long labels take two lines instead of being cut off. */
+@media(max-width:1420px){.large .type>small{white-space:normal;line-height:11px;height:22px;letter-spacing:-.02em}.large .card small.long{white-space:normal;line-height:11px;letter-spacing:-.03em}.large .card small{font-size:11px;letter-spacing:-.05em}.large .groups{gap:9px}.large .group{gap:4px}.large .card canvas{width:62px!important;height:53px!important}}
