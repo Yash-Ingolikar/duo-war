@@ -17,12 +17,18 @@ export interface InputSource {
   dispose?(): void;
 }
 
-/** A running match, as the match screen sees it. Always read `state` fresh: online play may replace it. */
+/**
+ * A match being played in real time. The match screen knows only this much, so a bot match and an online
+ * match look the same to it.
+ */
 export interface Runner {
+  /** Read it fresh every time: an online match may replace the whole object when it corrects itself. */
   readonly state: MatchState;
   /** 0 to 1: how far real time is between the last tick and the next, for smooth drawing. */
   readonly alpha: number;
+  /** True while a choice is still on its way and the match is standing still. */
   readonly waiting: boolean;
+  /** Moves on by real time. Events are for effects only: take health, phase and winner from `state`. */
   advance(seconds: number, onTick: (events: BattleEvent[]) => void): void;
   dispose(): void;
 }

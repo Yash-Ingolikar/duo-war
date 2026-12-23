@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD_LIMIT, HERO_HP, TROOPS, createRandom, emptyArmy, type Army, type HeroId } from '../src/rules/index.ts';
+import { FIELD_LIMIT, HEROES, HERO_HP, TROOPS, createRandom, emptyArmy, type Army, type HeroId } from '../src/rules/index.ts';
 import { NO_INPUT, cloneMatch, createMatch, fingerprint, isLaunchNext, createLog, record, replay, step, type BattleEvent, type PlayerInput } from '../src/sim/index.ts';
 import { report } from '../tools/arena.ts';
 import { armyOf, launched, play, setup } from './helpers.ts';
@@ -24,7 +24,7 @@ describe('fairness', () => {
   it('identical armies tie exactly, for every character', () => {
     for (const t of TROOPS) {
       const a = emptyArmy();
-      a[t.id] = Math.min(12, Math.trunc(100 / t.cost));
+      a[t.id] = Math.trunc(12 / t.cost);
       const s = launched(a, a);
       play(s, 580);
       expect(s.heroes[0].hp, t.name).toBe(s.heroes[1].hp);
@@ -119,7 +119,7 @@ describe('match flow', () => {
 });
 
 describe('fighting', () => {
-  it('the counter wins every fight at equal gold, and no character is far stronger or weaker than its price', () => {
+  it('the counter wins every fight at equal coins, and no character is far stronger or weaker than its price', () => {
     const r = report();
     expect(r.fights).toBe(180);
     expect(r.lost).toEqual([]);
@@ -140,7 +140,7 @@ describe('fighting', () => {
       const full = hp();
       play(s, 95, (_, side) => (side === 0 ? { power: true } : NO_INPUT));
       expect(s.heroes[0].powerUsed).toBe(true);
-      expect(full - hp()).toBe(Math.min(full, 5 * [250, 350, 320, 250][hero]));
+      expect(full - hp()).toBe(Math.min(full, 5 * HEROES[hero].power.damage));
       expect(s.powers).toHaveLength(0);
       expect(s.heroes[1].hp).toBe(HERO_HP);
     }

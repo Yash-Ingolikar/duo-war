@@ -4,11 +4,15 @@
  * Only choices travel, never troop positions. The room gives every choice its final tick and passes it
  * to both players. Picked armies go to the room alone: it sends both out together once neither can change.
  */
-import { HEROES, RULES_VERSION, TROOP_COUNT, type Army, type HeroId } from '../rules/index.ts';
-import type { MatchSetup, PlayerInput, Side } from '../sim/index.ts';
+import * as rules from '../rules/index.ts';
+import { HEROES, TROOP_COUNT, type Army, type HeroId } from '../rules/index.ts';
+import { fingerprint, type MatchSetup, type PlayerInput, type Side } from '../sim/index.ts';
 
-/** Both devices and the room must run the same version, or they would show different matches. */
-export const NET_VERSION = `${RULES_VERSION}.1`;
+/**
+ * Both devices and the room must run the same version, or they would show different matches. Any changed
+ * price or stat changes it by itself. Raise the last number when these messages or the battle code change.
+ */
+export const NET_VERSION = `${fingerprint({ ...rules } as never)}.1`;
 
 /** Picking closes this many battle ticks before launch, so both armies can arrive in time. */
 export const LOCK_TICKS = 10;
