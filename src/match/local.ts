@@ -16,10 +16,12 @@ export class LocalPlayer implements InputSource {
   private wantReady = false;
   private wantForfeit = false;
 
-  constructor(readonly side: Side) {}
+  /** `lockTicks`: picking closes this long before launch. Online play needs it. */
+  constructor(readonly side: Side, private readonly lockTicks = 0) {}
 
   canPick(state: Readonly<MatchState>): boolean {
-    return !state.setup.duelOnly && (state.phase === 'prepare' || state.phase === 'battle') && state.round < ROUNDS;
+    return !state.setup.duelOnly && (state.phase === 'prepare' || state.phase === 'battle') && state.round < ROUNDS
+      && (this.lockTicks === 0 || state.nextLaunch - state.tick > this.lockTicks);
   }
   goldLeft = (state: Readonly<MatchState>) => goldFor(state.round + 1) - armyCost(this.army);
   slotsLeft = (state: Readonly<MatchState>) => slotsFor(state as MatchState, this.side, state.round + 1) - armySize(this.army);
