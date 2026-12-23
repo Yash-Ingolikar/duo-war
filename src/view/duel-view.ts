@@ -160,8 +160,8 @@ export class DuelView {
     for (const p of d.shots) {
       ctx.save();
       const wave = p.kind === 'power';
-      ctx.translate(X(p.x + p.vx * alpha), wave ? ground - this.hero * 95 : Y(p.y) - this.hero * 30);
-      const k = this.hero * (wave ? 2.4 : p.kind === 'bullet' ? 1 : 1.35);
+      ctx.translate(X(p.x + p.vx * alpha), wave ? ground : Y(p.y) - this.hero * 30);
+      const k = this.hero * (wave ? 1.1 : p.kind === 'bullet' ? 1 : 1.35);
       ctx.scale(Math.sign(p.vx) * k, k);
       this.kit.drawDuelShot(ctx, p.kind, state.heroes[p.from].hero, (this.time * 3) % 1);
       ctx.restore();
