@@ -107,5 +107,6 @@ export function characterKit(fallback: ArtKit): ArtKit {
     },
     shotColor: (id) => troops.get(id)?.c.shotCol ?? fallback.shotColor(id),
     drawMap: (...args) => fallback.drawMap(...args),
+    drawArena: (...args) => fallback.drawArena(...args),
   };
 }
