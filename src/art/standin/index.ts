@@ -30,7 +30,6 @@ const heroAs = (id: number, clip: HeroClip) => (clip === 'special' ? ['dash', 'a
 
 export const standIn: ArtKit = {
   async load() { await document.fonts.ready; },
-  outlined: false,
   personHeight: 104,
   troopBox: { left: 75, right: 95, up: 138, down: 12 },
   heroBox: { left: 85, right: 110, up: 150, down: 14 },
