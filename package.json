@@ -1,0 +1,29 @@
+{
+  "name": "bawaal-morcha",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "build:link": "tsc --noEmit && vite build --mode link --outDir dist-link --emptyOutDir",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "balance": "node --experimental-transform-types --disable-warning=ExperimentalWarning tools/balance.ts",
+    "try-duel": "node --experimental-transform-types --disable-warning=ExperimentalWarning tools/try-duel.ts",
+    "test:rooms": "vitest run --config vitest.live.config.ts"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/modak": "^5.3.1",
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}
